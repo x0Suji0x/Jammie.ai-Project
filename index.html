@@ -85,6 +85,7 @@
         <button class="button button-outline" id="g-save" type="button">save card</button>
         <button class="button button-outline" id="btn-copy" type="button">copy link</button>
         <input id="link-box" class="g-sr" type="text" readonly hidden aria-label="share link">
+        <p class="g-tell wide" id="g-note" role="status" aria-live="polite" style="grid-column:1/-1;min-height:0;margin:0"></p>
         <button class="button button-outline wide" id="g-again" type="button">play again</button>
       </div>
     </section>
@@ -304,13 +305,40 @@
       t("game_share_clicked", { score: S.score, channel: "whatsapp" });
       window.shareTo("whatsapp", shareLink(), caption());
     });
+    // copies text and says so. works on a focused page; tells the player when it could not.
+    function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return legacyCopy(text); });
+      }
+      return Promise.resolve(legacyCopy(text));
+    }
+    function legacyCopy(text) {
+      try {
+        var ta = document.createElement("textarea");
+        ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        var ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+        return ok;
+      } catch (e) { return false; }
+    }
+    function flash(btn, text) {
+      var old = btn.dataset.label || btn.textContent;
+      btn.dataset.label = old; btn.textContent = text;
+      setTimeout(function () { btn.textContent = old; }, 1600);
+    }
     $("g-li").addEventListener("click", function () {
       t("game_share_clicked", { score: S.score, channel: "linkedin" });
+      // linkedin only takes a link, so put the caption on the clipboard for the post.
+      // open first (phones block pop-ups opened after a wait), copy in the same tap.
+      var done = copyText(caption() + " " + shareLink());
       window.shareTo("linkedin", shareLink(), caption());
+      done.then(function (ok) { $("g-note").textContent = ok ? "caption copied. paste it into your linkedin post." : ""; });
     });
     $("btn-copy").addEventListener("click", function () {
       t("game_share_clicked", { score: S.score, channel: "copy" });
-      window.shareTo("copy", shareLink(), caption());
+      var b = this;
+      copyText(shareLink()).then(function (ok) { flash(b, ok ? "copied!" : "press and hold the link to copy"); if (!ok) { var box = $("link-box"); box.value = shareLink(); box.classList.remove("g-sr"); box.hidden = false; } });
     });
     $("g-native").addEventListener("click", function () {
       t("game_share_clicked", { score: S.score, channel: "card" });
