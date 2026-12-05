@@ -94,4 +94,49 @@
 
     return false;
   };
+
+  function ensureCardPreviewImg(canvas, dataUrl) {
+    var existing = document.getElementById("card-preview");
+    if (existing) {
+      existing.src = dataUrl;
+      existing.hidden = false;
+      return existing;
+    }
+    var img = document.createElement("img");
+    img.id = "card-preview";
+    img.alt = "pick my ad share card — press and hold to save";
+    img.src = dataUrl;
+    img.style.maxWidth = "100%";
+    img.style.height = "auto";
+    img.style.display = "block";
+    if (canvas.parentNode) {
+      canvas.parentNode.insertBefore(img, canvas.nextSibling);
+    }
+    return img;
+  }
+
+  window.saveCard = function saveCard(canvas) {
+    var target = canvas || document.getElementById("card");
+    if (!target || typeof target.toDataURL !== "function") return false;
+
+    if (typeof window.track === "function") {
+      window.track("share_clicked", { channel: "save" });
+    }
+
+    var dataUrl = target.toDataURL("image/png");
+    ensureCardPreviewImg(target, dataUrl);
+
+    try {
+      var a = document.createElement("a");
+      a.href = dataUrl;
+      a.download = "pick-my-ad.png";
+      a.rel = "noopener";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  };
 })();
