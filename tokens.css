@@ -1,5 +1,6 @@
 :root,
-.card-preview {
+.card-preview,
+.deck-card {
   --bg: #FFFFFF;
   --s1: #FFFFFF;
   --s2: #F4EEE3;
