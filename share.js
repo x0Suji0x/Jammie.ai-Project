@@ -2,6 +2,20 @@
 // contract: window.shareTo(channel, link, message), window.saveCard(canvas), window.WAITLIST
 
 (function () {
+  // Replace `pick-my-ad` with the exact team tag from the Jammie build kit when ready.
+  window.WAITLIST =
+    "https://jammie.ai/?utm_source=viralhack&utm_campaign=pick-my-ad";
+
+  document.addEventListener("DOMContentLoaded", function () {
+    var wl = document.getElementById("waitlist");
+    if (!wl) return;
+    wl.href = window.WAITLIST;
+    wl.addEventListener("click", function () {
+      if (typeof window.track === "function") {
+        window.track("waitlist_clicked");
+      }
+    });
+  });
   function syncLinkBox(link) {
     var box = document.getElementById("link-box");
     if (!box || !link) return box;
