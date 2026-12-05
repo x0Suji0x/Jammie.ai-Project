@@ -267,7 +267,7 @@
       if (window.drawCard) {
         window.drawCard(canvas, {
           brand: S.input.brand, ad: ad.text,
-          voiceName: 'brand voice: ' + voiceName(ad.voice),
+          voiceName: voiceName(ad.voice),
           question: 'which one would you run?'
         });
         drew = true;
