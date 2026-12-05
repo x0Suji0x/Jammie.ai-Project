@@ -55,13 +55,14 @@
       <div class="screen-heading">
         <h2 id="pick-heading">ad or nah?</h2>
         <p>swipe right to run it, left for nah.</p>
+        <p class="brief-line"><span id="pick-brief"></span> <button class="link-button" id="btn-edit-brief" type="button">edit</button></p>
       </div>
       <div class="options" id="options"></div>
       <div class="own-ad">
         <label for="own-text">write my own
           <input id="own-text" type="text" maxlength="90" placeholder="your ad in one line">
         </label>
-        <button class="button button-jam" id="btn-own" type="button">use my own</button>
+        <button class="button button-outline" id="btn-own" type="button">use my own</button>
         <p class="status" id="own-error" role="status"></p>
       </div>
     </section>
@@ -82,12 +83,13 @@
         <p class="card-style" aria-live="polite"><span class="card-dots" id="card-dots" aria-hidden="true"></span><span id="card-style-name">paper</span></p>
       </div>
       <div class="share-actions" role="group" aria-label="share your result">
-        <button class="button button-jam" id="btn-wa" type="button">share on WhatsApp</button>
-        <button class="button button-outline" id="btn-li" type="button">share on LinkedIn</button>
+        <button class="button button-jam" id="btn-wa" type="button">share on whatsapp</button>
+        <button class="button button-outline" id="btn-li" type="button">share on linkedin</button>
         <button class="button button-outline" id="btn-save" type="button">save card</button>
         <button class="button button-outline" id="btn-copy" type="button">copy link</button>
       </div>
       <input id="link-box" type="text" aria-label="share link" placeholder="your share link" readonly>
+      <button class="link-button" id="btn-restart" type="button">make ads for another brand</button>
       <div class="jm-badge">
         <img src="assets/jammie-mascot-avatar-400.png" alt="" width="36" height="36">
         <span><small>made with jammie</small><strong>founder's office for marketing</strong></span>
