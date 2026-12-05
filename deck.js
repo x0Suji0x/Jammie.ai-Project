@@ -31,12 +31,18 @@
       card.setAttribute("data-i", String(i));
       // looks like the share card: brand, voice pill, quote mark, the ad, a dark footer strip
       if (opts.brand) card.appendChild(el("span", "deck-brand", opts.brand));
-      card.appendChild(el("span", "opt-voice", "brand voice: " + voiceName(ad.voice)));
+      var voice = el("span", "opt-voice");
+      voice.setAttribute("aria-hidden", "true");
+      card.appendChild(voice);
       card.appendChild(el("span", "deck-quote", "\u201C"));
       card.appendChild(el("span", "opt-text", ad.text));
       card.appendChild(el("span", "deck-foot"));
-      card.appendChild(el("span", "deck-stamp deck-stamp-run", "run it"));
-      card.appendChild(el("span", "deck-stamp deck-stamp-nah", "nah"));
+      var run = el("span", "deck-stamp deck-stamp-run", "run it");
+      var nah = el("span", "deck-stamp deck-stamp-nah", "nah");
+      run.setAttribute("aria-hidden", "true");
+      nah.setAttribute("aria-hidden", "true");
+      card.appendChild(run);
+      card.appendChild(nah);
       stack.appendChild(card);
       return card;
     });

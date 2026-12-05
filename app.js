@@ -57,7 +57,15 @@
       var el = $(s);
       if (el) el.hidden = (s !== id);
     });
+    var old = $('app-msg');
+    if (old) { old.textContent = ''; old.hidden = true; }
     window.scrollTo(0, 0);
+  }
+  // moves forward to a screen and adds a history entry, so the phone's back
+  // button steps back through the screens instead of leaving the site
+  function go(id) {
+    show(id);
+    try { history.pushState({ screen: id }, '', location.href); } catch (e) {}
   }
   function clean(s, max) {
     var norm = String(s || '').replace(/\s+/g, ' ').trim();
@@ -117,7 +125,16 @@
   }
 
   // ---------- screen 1: input ----------
+  function inputError(text) {
+    var box = $('input-error');
+    if (box) box.textContent = text || '';
+  }
   function wireInput() {
+    ['in-brand', 'in-product', 'in-buyer'].forEach(function (id) {
+      $(id).addEventListener('input', function () {
+        if ($(id).value.trim()) $(id).setAttribute('aria-invalid', 'false');
+      });
+    });
     $('in-brand').maxLength = 24;
     $('in-product').maxLength = 30;
     $('in-buyer').maxLength = 30;
@@ -129,15 +146,19 @@
         product: clean($('in-product').value, 30),
         buyer: clean($('in-buyer').value, 30)
       };
-      if (!input.brand || !input.product || !input.buyer) {
-        msg('fill all three boxes, short is fine.', $('btn-make'));
+      var fields = [['in-brand', 'brand name', input.brand], ['in-product', 'what you sell', input.product], ['in-buyer', 'who buys it', input.buyer]];
+      var empty = fields.filter(function (f) { return !f[2]; });
+      fields.forEach(function (f) { $(f[0]).setAttribute('aria-invalid', f[2] ? 'false' : 'true'); });
+      if (empty.length) {
+        inputError('add ' + empty.map(function (f) { return f[1]; }).join(' and ') + '. short is fine.');
+        $(empty[0][0]).focus();
         return;
       }
       if (blocked(input.brand + ' ' + input.product + ' ' + input.buyer)) {
-        msg('please change a word, that one is not allowed here.', $('btn-make'));
+        inputError('please change a word, that one is not allowed here.');
         return;
       }
-      msg('');
+      inputError('');
       startPick(input);
     });
 
@@ -147,7 +168,8 @@
         var list = (window.DREAM_BRANDS && window.DREAM_BRANDS.length) ? window.DREAM_BRANDS : DREAM_FALLBACK;
         var d = list[Math.floor(Math.random() * list.length)];
         $('in-brand').value = d.brand; $('in-product').value = d.product; $('in-buyer').value = d.buyer;
-        msg('');
+        ['in-brand', 'in-product', 'in-buyer'].forEach(function (id) { $(id).setAttribute('aria-invalid', 'false'); });
+        inputError('');
       });
     }
   }
@@ -161,13 +183,14 @@
     S.round = 1;
     showPickAds();
     $('own-text').value = '';
-    show('screen-pick');
+    $('pick-brief').textContent = input.brand + ' · ' + input.product + ' · ' + input.buyer;
+    go('screen-pick');
     track('ads_made');
   }
 
   // the pick screen is a swipe stack (deck.js): right picks, left is nah
-  function showPickAds() {
-    S.ads.forEach(function (a) { (S.seen[a.voice] = S.seen[a.voice] || []).push(a.t); });
+  function showPickAds(again) {
+    if (!again) S.ads.forEach(function (a) { (S.seen[a.voice] = S.seen[a.voice] || []).push(a.t); });
     if (!window.makeDeck) { renderOptions($('options'), S.ads, ''); return; }
     window.makeDeck($('options'), S.ads, {
       brand: S.input.brand,
@@ -251,11 +274,17 @@
     });
     $('btn-own').addEventListener('click', function () {
       var t = clean($('own-text').value, 90);
-      if (!t) { msg('write a line first, or tap one above.', $('btn-own')); return; }
-      if (blocked(t)) { msg('please change a word, that one is not allowed here.', $('btn-own')); return; }
-      msg('');
+      var ownError = function (text) { if ($('own-error')) $('own-error').textContent = text; };
+      if (!t) { ownError('write a line first, or swipe one above.'); $('own-text').focus(); return; }
+      if (blocked(t)) { ownError('please change a word, that one is not allowed here.'); return; }
+      ownError('');
       S.pick = 'own'; S.own = t;
       finishResult();
+    });
+    // back to the brief with what they typed still there
+    $('btn-edit-brief').addEventListener('click', function () {
+      go('screen-input');
+      $('in-brand').focus();
     });
   }
 
@@ -311,7 +340,7 @@
     S.link = buildLink();
     $('link-box').value = S.link;
     if ($('link-box').tagName !== 'INPUT' && $('link-box').tagName !== 'TEXTAREA') $('link-box').textContent = S.link;
-    show('screen-result');
+    go('screen-result');
     var canvas = $('card');
     var drew = false;
     try {
@@ -370,7 +399,10 @@
       whatsapp.disabled = true;
       try {
         // card and message with the link together, where the browser can share files
-        if (await window.shareCardImage(frontCard(), msgText() + ' ' + S.link)) return;
+        if (await window.shareCardImage(frontCard(), msgText() + ' ' + S.link)) {
+          msg('sent. if your friends only got the picture, tap copy link and paste it in the chat.', actions);
+          return;
+        }
       } catch (error) {
         if (error.name === 'AbortError') return;
       } finally {
@@ -382,7 +414,21 @@
       msg('opening whatsapp with your link. tap save card to attach the picture.', actions);
     });
     $('btn-li').addEventListener('click', function () { share('linkedin'); });
-    $('btn-copy').addEventListener('click', function () { share('copy'); });
+    $('btn-copy').addEventListener('click', function () {
+      track('share_clicked', { channel: 'copy' });
+      var done = window.shareTo ? window.shareTo('copy', S.link, msgText()) : false;
+      Promise.resolve(done).then(function (ok) {
+        if (ok) return;
+        var box = $('link-box');
+        if (box && box.select) box.select();
+        msg('press and hold the link to copy it.', box);
+      });
+    });
+    $('btn-restart').addEventListener('click', function () {
+      $('in-brand').value = ''; $('in-product').value = ''; $('in-buyer').value = '';
+      go('screen-input');
+      $('in-brand').focus();
+    });
     $('btn-save').addEventListener('click', function () {
       track('share_clicked', { channel: 'save' });
       if (window.saveCard) {
@@ -423,13 +469,7 @@
     var input = { brand: d.b, product: d.p, buyer: d.u };
     var ads = ORDER.map(function (v, i) { return adFromTemplate(v, d.t[i], input); });
     var box = ensureFriendBox();
-    var title = $('friend-title');
-    if (!title) {
-      title = document.createElement('p');
-      title.id = 'friend-title';
-      screen.insertBefore(title, box);
-    }
-    title.textContent = 'a friend made 3 ads for ' + d.b + '. which one would you run?';
+    $('friend-brand').textContent = 'a friend made these for ' + d.b + '. tap the one you would run.';
     renderOptions(box, ads, d.k === 'own' ? d.o : '');
     F.ads = ads;
     var res = $('friend-result');
@@ -443,23 +483,28 @@
   function friendVoted(vote, raw) {
     var makerVoice = (F.k === 'own') ? 'original' : ORDER[F.k];
     var matched = vote === makerVoice;
+    // the payoff goes right above the buttons, where the friend is looking
     var res = $('friend-result');
+    var screen = $('screen-friend');
+    var actions = $('btn-vote-back') && $('btn-vote-back').closest('.actions');
     if (!res) {
       res = document.createElement('p');
       res.id = 'friend-result';
-      var screen = $('screen-friend');
-      var anchor = $('btn-vote-back');
-      if (anchor && anchor.parentNode === screen) screen.insertBefore(res, anchor);
-      else screen.appendChild(res);
+      res.setAttribute('role', 'status');
     }
-    res.textContent = 'you picked ' + voiceName(vote) + '. your friend ' +
-      (matched ? 'picked ' + voiceName(makerVoice) + ' too.' : 'went with ' + voiceName(makerVoice) + '.');
+    if (actions && actions.parentNode === screen) screen.insertBefore(res, actions);
+    else if (res.parentNode !== screen) screen.appendChild(res);
+    res.textContent = matched
+      ? 'you both picked ' + voiceName(vote) + '.'
+      : 'you went with ' + voiceName(vote) + '. they picked ' + voiceName(makerVoice) + '.';
+    res.classList.toggle('is-match', matched);
     F.vote = vote;
     Array.prototype.forEach.call(document.querySelectorAll('#friend-options .opt'), function (b) {
       b.classList.toggle('picked', b.getAttribute('data-i') === raw);
     });
     if ($('btn-vote-back')) $('btn-vote-back').hidden = false;
     if ($('btn-own-brand')) $('btn-own-brand').hidden = false;
+    if (res.scrollIntoView) res.scrollIntoView({ block: 'center', behavior: 'smooth' });
     track('friend_voted');
   }
 
@@ -475,15 +520,17 @@
     });
     $('btn-vote-back').addEventListener('click', function () {
       if (!F || !F.vote) return;
-      var text = "i'd run " + voiceName(F.vote) + ' for ' + F.b;
-      track('share_clicked', { channel: 'whatsapp' });
-      if (window.shareTo) { try { window.shareTo('whatsapp', '', text); return; } catch (e) {} }
-      window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener,noreferrer');
+      var picked = F.vote === 'original' ? F.o : ((F.ads.filter(function (a) { return a && a.voice === F.vote; })[0] || {}).text || '');
+      var text = "i'd run " + voiceName(F.vote) + ' for ' + F.b + (picked ? ': "' + picked.replace(/[.\s]+$/, '') + '"' : '');
+      var back = location.href.replace(/([?&])ref=[^&]*/, '$1ref=vote');
+      track('vote_sent', { voice: F.vote });
+      if (window.shareTo) { try { window.shareTo('whatsapp', back, text); return; } catch (e) {} }
+      window.open('https://wa.me/?text=' + encodeURIComponent(text + ' ' + back), '_blank', 'noopener,noreferrer');
     });
     $('btn-own-brand').addEventListener('click', function () {
       track('loop_started');
       F = null;
-      try { history.replaceState(null, '', pageUrl()); } catch (e) {}
+      try { history.replaceState({ screen: 'screen-input' }, '', pageUrl()); } catch (e) {}
       $('in-brand').value = ''; $('in-product').value = ''; $('in-buyer').value = '';
       msg('');
       show('screen-input');
@@ -516,11 +563,21 @@
     if ($('btn-vote-back')) $('btn-vote-back').hidden = true;
     if ($('btn-own-brand')) $('btn-own-brand').hidden = true;
 
+    window.addEventListener('popstate', function (e) {
+      var id = e.state && e.state.screen;
+      if (id === 'screen-pick' && S.ads.length) { showPickAds(true); show(id); }
+      else if (id === 'screen-result' && S.input && S.pick !== null) show(id);
+      else if (id === 'screen-friend' && F) show(id);
+      else show('screen-input');
+    });
+
     var v = new URLSearchParams(location.search).get('v');
     if (v) {
       var d = validate(unpack(v));
-      if (d) { startFriend(d); return; }
+      if (d) { startFriend(d); history.replaceState({ screen: 'screen-friend' }, '', location.href); return; }
+      inputError('this link got cut off, so we could not open your friend\'s ads. ask them to send it again, or make your own below.');
     }
+    try { history.replaceState({ screen: 'screen-input' }, '', location.href); } catch (e) {}
     show('screen-input');
   }
   init();

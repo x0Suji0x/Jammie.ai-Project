@@ -139,13 +139,13 @@
     var existing = cardImageFor(canvas) || document.getElementById("card-preview");
     if (existing) {
       existing.src = dataUrl;
-      existing.alt = "ad or nah? share card — press and hold to save";
+      existing.alt = "ad or nah? share card, press and hold to save";
       existing.hidden = false;
       return existing;
     }
     var img = document.createElement("img");
     img.id = "card-preview";
-    img.alt = "ad or nah? share card — press and hold to save";
+    img.alt = "ad or nah? share card, press and hold to save";
     img.src = dataUrl;
     img.style.maxWidth = "100%";
     img.style.height = "auto";

@@ -41,7 +41,7 @@
     },
     original: {
       name: "the original",
-      line: "you skipped all three and wrote your own. that's a founder move."
+      line: "you wrote your own. that's a founder move."
     }
   };
 
@@ -49,7 +49,7 @@
   // all invented for the toy. each name was searched on 5 dec 2026 and no brand uses it.
   var DREAM_BRANDS = [
     { brand: "steam and saunter", product: "cold brew chai", buyer: "college students" },
-    { brand: "odd sock club", product: "mismatched socks", buyer: "anyone missing a sock" },
+    { brand: "odd sock club", product: "mismatched socks", buyer: "people missing a sock" },
     { brand: "nap atlas", product: "travel neck pillows", buyer: "night bus riders" },
     { brand: "fernsworth", product: "hard to kill plants", buyer: "new plant parents" },
     { brand: "desk drawer co", product: "office snacks", buyer: "busy remote workers" },

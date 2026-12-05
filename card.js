@@ -109,8 +109,9 @@
   // the same card in three looks; the visitor swipes to the one they like
   const THEMES = {
     paper: { bg: "--paper", text: "--fg", pill: "--fg", pillText: "--paper", quote: "--marmalade", question: "--jam-ink", rule: "" },
-    ink: { bg: "--fg", text: "--paper", pill: "--paper", pillText: "--fg", quote: "--marmalade", question: "--berry-cream", rule: "--fg-2" },
-    jam: { bg: "--jam", text: "--paper", pill: "--fg", pillText: "--paper", quote: "--berry-cream", question: "--fg", rule: "" },
+    ink: { bg: "--blackcurrant", text: "--paper", pill: "--paper", pillText: "--fg", quote: "--marmalade", question: "--berry-cream", rule: "" },
+    // jam is the dark card with jam red only on the question (one red per card)
+    jam: { bg: "--fg", text: "--paper", pill: "--paper", pillText: "--fg", quote: "--berry-cream", question: "--jam", rule: "--fg-2" },
   };
   const STYLE_ORDER = ["paper", "ink", "jam"];
 

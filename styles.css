@@ -76,6 +76,7 @@ p { margin: 0; }
 }
 
 .intro-copy p, .screen-heading p {
+  text-wrap: pretty;
   margin-top: 8px;
   max-width: 28ch;
   color: var(--fg-2);
@@ -279,15 +280,8 @@ input:hover, input:focus { border-color: var(--fg-3); }
 
 .deck-brand { grid-area: brand; font-weight: 700; font-size: .9375rem; line-height: 1.1; }
 
-.deck-card .opt-voice {
-  padding: 5px 10px 5px 8px;
-  border-radius: 999px;
-  color: var(--paper);
-  background: var(--fg);
-  font-size: .6875rem;
-}
-
-.deck-card .opt-voice::before { width: 7px; height: 7px; }
+/* just the voice colour; the voice name is revealed on the result screen */
+.deck-card .opt-voice::before { width: 12px; height: 12px; box-shadow: 0 0 0 1px rgb(30 20 18 / .12); }
 
 .deck-quote {
   grid-area: quote;
@@ -325,6 +319,7 @@ input:hover, input:focus { border-color: var(--fg-3); }
   pointer-events: none;
 }
 
+.deck-stamp { top: auto; bottom: 30px; }
 .deck-stamp-run { left: 18px; color: var(--fg); transform: rotate(-8deg); }
 .deck-stamp-nah { right: 18px; color: var(--fg-2); transform: rotate(8deg); }
 
@@ -477,6 +472,41 @@ input:hover, input:focus { border-color: var(--fg-3); }
 }
 
 .share-actions .button { padding-inline: 6px; }
+
+/* quiet text actions: edit the brief, start again */
+.link-button {
+  justify-self: center;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  color: var(--fg-2);
+  background: none;
+  font-size: .9375rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.link-button:hover { color: var(--fg); }
+.brief-line { color: var(--fg-2); }
+.brief-line .link-button { min-height: 32px; padding-block: 6px; font-size: .875rem; }
+
+/* the friend's payoff after voting */
+#friend-result {
+  padding: 14px 16px;
+  border-radius: var(--r-card);
+  background: var(--s2);
+  font: 900 1.75rem/1 var(--font-display);
+  text-wrap: balance;
+}
+
+#friend-result.is-match { color: var(--fg); }
+
+/* input errors: the empty box gets a border, the message says which */
+input[aria-invalid="true"] { border-color: var(--fg); box-shadow: inset 0 0 0 1px var(--fg); }
+#input-error:not(:empty), #own-error:not(:empty) { color: var(--fg); font-weight: 700; }
+#app-msg { color: var(--fg-2); text-align: center; font-size: .875rem; }
 /* app.js adds a second copy of the voice line in the share buttons; the heading already has it */
 .result:has(#result-voice-line:not(:empty)) #voice-line { display: none; }
 #link-box { font-size: .875rem; }
