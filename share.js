@@ -10,11 +10,6 @@
       var wl = document.getElementById(id);
       if (!wl) return;
       wl.href = window.WAITLIST;
-      wl.addEventListener("click", function () {
-        if (typeof window.track === "function") {
-          window.track("waitlist_clicked");
-        }
-      });
     });
   });
   function syncLinkBox(link) {
@@ -62,22 +57,21 @@
   }
 
   window.shareTo = function shareTo(channel, link, message) {
-    var targetLink = link || window.location.href;
-    var box = syncLinkBox(targetLink);
+    var targetLink =
+      link === undefined || link === null ? window.location.href : String(link);
+    var box = targetLink ? syncLinkBox(targetLink) : null;
 
     if (channel === "whatsapp") {
-      var text = message ? message + " " + targetLink : targetLink;
-      if (typeof window.track === "function") {
-        window.track("share_clicked", { channel: "whatsapp" });
-      }
+      var text = message
+        ? targetLink
+          ? message + " " + targetLink
+          : message
+        : targetLink;
       openExternal("https://wa.me/?text=" + encodeURIComponent(text));
       return true;
     }
 
     if (channel === "linkedin") {
-      if (typeof window.track === "function") {
-        window.track("share_clicked", { channel: "linkedin" });
-      }
       openExternal(
         "https://www.linkedin.com/sharing/share-offsite/?url=" +
           encodeURIComponent(targetLink)
@@ -86,9 +80,6 @@
     }
 
     if (channel === "copy") {
-      if (typeof window.track === "function") {
-        window.track("share_clicked", { channel: "copy" });
-      }
       if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
         return navigator.clipboard
           .writeText(targetLink)
@@ -136,10 +127,6 @@
   window.saveCard = function saveCard(canvas) {
     var target = canvas || document.getElementById("card");
     if (!target || typeof target.toDataURL !== "function") return false;
-
-    if (typeof window.track === "function") {
-      window.track("share_clicked", { channel: "save" });
-    }
 
     var dataUrl = target.toDataURL("image/png");
     ensureCardPreviewImg(target, dataUrl);
