@@ -46,12 +46,12 @@
   };
 
   // made up brands for the "no brand? make one up" button.
-  // all invented for the toy. do a quick search before shipping to be sure none is real.
+  // all invented for the toy. each name was searched on 5 dec 2026 and no brand uses it.
   var DREAM_BRANDS = [
-    { brand: "kettle theory", product: "cold brew chai", buyer: "college students" },
+    { brand: "steam and saunter", product: "cold brew chai", buyer: "college students" },
     { brand: "odd sock club", product: "mismatched socks", buyer: "anyone missing a sock" },
     { brand: "nap atlas", product: "travel neck pillows", buyer: "night bus riders" },
-    { brand: "leafling", product: "hard to kill plants", buyer: "new plant parents" },
+    { brand: "fernsworth", product: "hard to kill plants", buyer: "new plant parents" },
     { brand: "desk drawer co", product: "office snacks", buyer: "busy remote workers" },
     { brand: "pocket pages", product: "tiny notebooks", buyer: "list makers" },
     { brand: "slow spoon", product: "overnight oats", buyer: "breakfast skippers" },
