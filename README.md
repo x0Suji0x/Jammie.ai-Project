@@ -2,7 +2,7 @@
 
 Built for **The Next Bet x Jammie** (Round 2).
 
-**Live link:** https://x0suji0x.github.io/Jammie.ai-Project/  
+**Live link:** https://ad-or-nah.vercel.app/  
 **Jammie Waitlist:** https://jammie.ai/?utm_source=viralhack&utm_campaign=ad-or-nah
 
 ## What it is
