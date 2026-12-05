@@ -216,7 +216,10 @@
     }
     const drawAll = () => {
       render(canvas, data);
-      if (canvas.id === "card") styleCanvases().forEach(([name, other]) => render(other, data, name));
+      if (canvas.id === "card") {
+        styleCanvases().forEach(([name, other]) => render(other, data, name));
+        syncCopies();
+      }
     };
     drawAll();
     if (canvas.id === "card") updateStack();
@@ -228,20 +231,32 @@
   };
 
   // ---- the swipeable stack of styles on the result screen ----
+  // a copy of all three cards sits on each side of the real ones. when the
+  // stack comes to rest on a copy it jumps, without moving, to the same real
+  // card, so you can keep swiping either way forever.
   const track = document.getElementById("card-track");
   const dots = document.getElementById("card-dots");
   const styleName = document.getElementById("card-style-name");
-  let front = 0;
+  const COUNT = STYLE_ORDER.length;
+  let front = 0;      // which style is in front (0 paper, 1 ink, 2 jam)
+  let current = COUNT; // which slide in the row is in front, copies included
+  let placed = false;
+  let touching = false;
+  let settleTimer = 0;
 
   function slides() {
     return track ? Array.from(track.querySelectorAll(".card-slide")) : [];
   }
 
-  // makes the ink and jam slides next to the paper one, once
+  function realSlide(name) {
+    return track?.querySelector(`.card-slide[data-style="${name}"]:not([data-copy])`);
+  }
+
+  // makes the ink and jam slides next to the paper one, then the copies, once
   function styleCanvases() {
     if (!track) return [];
-    return STYLE_ORDER.slice(1).map(name => {
-      let slide = track.querySelector(`.card-slide[data-style="${name}"]`);
+    const made = STYLE_ORDER.slice(1).map(name => {
+      let slide = realSlide(name);
       if (!slide) {
         slide = document.createElement("figure");
         slide.className = "card-slide";
@@ -260,21 +275,54 @@
       }
       return [name, slide.querySelector("canvas")];
     });
+    if (!track.querySelector("[data-copy]")) {
+      const copy = side => STYLE_ORDER.map(name => {
+        const slide = document.createElement("figure");
+        slide.className = "card-slide";
+        slide.dataset.style = name;
+        slide.dataset.copy = side;
+        slide.setAttribute("aria-hidden", "true");
+        const image = document.createElement("img");
+        image.width = 1080;
+        image.height = 1350;
+        image.alt = "";
+        slide.append(image);
+        return slide;
+      });
+      track.prepend(...copy("before"));
+      track.append(...copy("after"));
+    }
+    return made;
+  }
+
+  // copies show the same picture as their real card
+  function syncCopies() {
+    track?.querySelectorAll("[data-copy]").forEach(slide => {
+      const real = realSlide(slide.dataset.style)?.querySelector("img");
+      const image = slide.querySelector("img");
+      if (real?.src && image.src !== real.src) image.src = real.src;
+    });
+  }
+
+  function offsetFor(index) {
+    const slide = slides()[index];
+    return slide ? slide.offsetLeft - (track.clientWidth - slide.offsetWidth) / 2 : 0;
   }
 
   // puts the cards off centre behind the front one, so the next look peeks out
   function updateStack() {
     const all = slides();
-    if (!all.length) return;
-    const box = track.getBoundingClientRect();
-    const centre = box.left + box.width / 2;
+    if (!all.length || !track.clientWidth) return;
+    if (!placed && all.length > COUNT) {
+      placed = true;
+      track.scrollLeft = offsetFor(COUNT + front);
+    }
+    const centre = track.scrollLeft + track.clientWidth / 2;
     let nearest = 0;
     let nearestGap = Infinity;
     all.forEach((slide, index) => {
       const size = slide.offsetWidth || 1;
-      // undo our own transform: layout position = offsetLeft - scrollLeft
-      const slideCentre = box.left + slide.offsetLeft - track.scrollLeft + size / 2;
-      const d = (slideCentre - centre) / size;
+      const d = (slide.offsetLeft + size / 2 - centre) / size;
       const away = Math.abs(d);
       if (away < nearestGap) { nearestGap = away; nearest = index; }
       const near = Math.min(away, 1);
@@ -289,57 +337,77 @@
   }
 
   function setFront(index) {
-    front = index;
     const all = slides();
-    all.forEach((slide, i) => {
-      slide.classList.toggle("is-front", i === index);
-      slide.setAttribute("aria-hidden", i === index ? "false" : "true");
+    current = index;
+    front = Math.max(0, STYLE_ORDER.indexOf(all[index]?.dataset.style ?? "paper"));
+    all.forEach((slide, i) => slide.classList.toggle("is-front", i === index));
+    STYLE_ORDER.forEach((name, i) => {
+      realSlide(name)?.setAttribute("aria-hidden", i === front ? "false" : "true");
     });
-    const name = all[index]?.dataset.style ?? "paper";
-    if (styleName) styleName.textContent = `${name} · ${index + 1} of ${all.length}`;
+    if (styleName) styleName.textContent = `${STYLE_ORDER[front]} · ${front + 1} of ${COUNT}`;
     if (dots) {
-      if (dots.children.length !== all.length) {
-        dots.replaceChildren(...all.map(() => document.createElement("span")));
+      if (dots.children.length !== COUNT) {
+        dots.replaceChildren(...STYLE_ORDER.map(() => document.createElement("span")));
       }
-      Array.from(dots.children).forEach((dot, i) => dot.classList.toggle("on", i === index));
+      Array.from(dots.children).forEach((dot, i) => dot.classList.toggle("on", i === front));
     }
   }
 
+  // once the stack is still on a copy, swap to the real card in the same spot
+  function settle() {
+    clearTimeout(settleTimer);
+    if (touching) return;
+    updateStack();
+    if (!slides()[current]?.dataset.copy) return;
+    const target = COUNT + front;
+    const snap = track.style.scrollSnapType;
+    track.style.scrollSnapType = "none";
+    track.scrollLeft += offsetFor(target) - offsetFor(current);
+    track.style.scrollSnapType = snap;
+    updateStack();
+  }
+
   function goTo(index) {
-    const slide = slides()[index];
-    if (!slide) return;
+    if (!slides()[index]) return;
     const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
-    track.scrollTo({
-      left: slide.offsetLeft - (track.clientWidth - slide.offsetWidth) / 2,
-      behavior: smooth ? "smooth" : "auto",
-    });
+    track.scrollTo({ left: offsetFor(index), behavior: smooth ? "smooth" : "auto" });
   }
 
   if (track) {
     let queued = false;
     track.addEventListener("scroll", () => {
+      clearTimeout(settleTimer);
+      settleTimer = setTimeout(settle, 140);
       if (queued) return;
       queued = true;
       requestAnimationFrame(() => { queued = false; updateStack(); });
     }, { passive: true });
-    window.addEventListener("resize", updateStack);
+    track.addEventListener("scrollend", settle);
+    track.addEventListener("touchstart", () => { touching = true; }, { passive: true });
+    const lift = () => {
+      touching = false;
+      clearTimeout(settleTimer);
+      settleTimer = setTimeout(settle, 140);
+    };
+    track.addEventListener("touchend", lift, { passive: true });
+    track.addEventListener("touchcancel", lift, { passive: true });
+    window.addEventListener("resize", () => { placed = false; updateStack(); });
     // tapping a card that peeks out brings it to the front
     track.addEventListener("click", event => {
-      const slide = event.target.closest(".card-slide");
-      const index = slides().indexOf(slide);
-      if (index >= 0 && index !== front) goTo(index);
+      const index = slides().indexOf(event.target.closest(".card-slide"));
+      if (index >= 0 && index !== current) goTo(index);
     });
     track.addEventListener("keydown", event => {
       if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
       event.preventDefault();
-      goTo(Math.max(0, Math.min(slides().length - 1, front + (event.key === "ArrowRight" ? 1 : -1))));
+      goTo(current + (event.key === "ArrowRight" ? 1 : -1));
     });
     // the result screen starts hidden, so lay the stack out once it shows
-    new ResizeObserver(updateStack).observe(track);
+    new ResizeObserver(() => { placed = false; updateStack(); }).observe(track);
   }
 
   // the canvas of the card in front: save and share use this one
   window.activeCard = function activeCard() {
-    return slides()[front]?.querySelector("canvas") ?? document.getElementById("card");
+    return realSlide(STYLE_ORDER[front])?.querySelector("canvas") ?? document.getElementById("card");
   };
 })();
