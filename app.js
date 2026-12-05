@@ -397,7 +397,7 @@
     }
     box.innerHTML = '';
     var v = document.createElement('p');
-    v.textContent = 'your brand voice: ' + voiceName(ad.voice);
+    v.textContent = 'your ad era: ' + voiceName(ad.voice);
     var t = document.createElement('p');
     t.textContent = ad.text;
     box.appendChild(v);
@@ -434,7 +434,7 @@
   }
 
   function wireShare() {
-    function msgText() { return 'i made 3 ads for ' + S.input.brand + '. which one would you run?'; }
+    function msgText() { return 'i made 3 ads for ' + S.input.brand + ', in 3 eras of advertising. which one would you run?'; }
     function legacyCopy() {
       var lb = $('link-box');
       if (lb && lb.select) lb.select();
@@ -547,7 +547,7 @@
     var input = { brand: d.b, product: d.p, buyer: d.u };
     var ads = ORDER.map(function (v, i) { return adFromTemplate(v, d.t[i], input); });
     var box = ensureFriendBox();
-    $('friend-brand').textContent = 'a friend made these for ' + d.b + '. tap the one you would run.';
+    $('friend-brand').textContent = 'a friend made these for ' + d.b + ', one per era. tap the one you would run.';
     renderOptions(box, ads, d.k === 'own' ? d.o : '');
     F.ads = ads;
     var res = $('friend-result');
