@@ -25,3 +25,9 @@ Type your brand (or a dream side hustle), get 3 ad options in seconds, pick one 
 | **Sujay** | UI design & 1080×1350 share card | `feat/design` | `styles.css`, `card.js`, body of `index.html` |
 | **Sambhavi** | Ad templates, voices, dream brands | `feat/templates` | `templates.js` |
 | **Faiz** | Blocked words, README, phone QA, video, status sheet | `docs/qa` | `blocked.js`, `README.md` |
+
+## QA Checks
+
+- **JS syntax (`node --check`):** Verified `analytics.js`, `blocked.js`, `templates.js`, `card.js`, `share.js`, and `app.js` pass with no syntax errors.
+- **DOM & script contract (`index.html`):** Verified all 22 contract DOM IDs are present and scripts load in order (`analytics.js` → `blocked.js` → `templates.js` → `card.js` → `share.js` → `app.js`).
+- **Blocked words (`blocked.js`):** Verified `window.isBlocked` returns `true` for blocked terms and `false` for normal brand inputs.
