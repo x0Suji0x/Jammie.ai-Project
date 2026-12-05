@@ -6,13 +6,15 @@
     "https://jammie.ai/?utm_source=viralhack&utm_campaign=ad-or-nah";
 
   document.addEventListener("DOMContentLoaded", function () {
-    var wl = document.getElementById("waitlist");
-    if (!wl) return;
-    wl.href = window.WAITLIST;
-    wl.addEventListener("click", function () {
-      if (typeof window.track === "function") {
-        window.track("waitlist_clicked");
-      }
+    ["waitlist", "friend-waitlist"].forEach(function (id) {
+      var wl = document.getElementById(id);
+      if (!wl) return;
+      wl.href = window.WAITLIST;
+      wl.addEventListener("click", function () {
+        if (typeof window.track === "function") {
+          window.track("waitlist_clicked");
+        }
+      });
     });
   });
   function syncLinkBox(link) {
@@ -109,9 +111,12 @@
   };
 
   function ensureCardPreviewImg(canvas, dataUrl) {
-    var existing = document.getElementById("card-preview");
+    var existing =
+      document.getElementById("card-image") ||
+      document.getElementById("card-preview");
     if (existing) {
       existing.src = dataUrl;
+      existing.alt = "ad or nah? share card — press and hold to save";
       existing.hidden = false;
       return existing;
     }
