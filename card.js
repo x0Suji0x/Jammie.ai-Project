@@ -115,8 +115,120 @@
   };
   const STYLE_ORDER = ["paper", "ink", "jam"];
 
+  // ad or nah: rewind. the first card in the stack takes the look of the era of the ad.
+  // bold = 90s tv break, warm = 2000s teleshop, clever = 2010s internet ad
+  const ERA_THEMES = {
+    bold:   { bg: "#F3E7CC", text: "--fg", pill: "--fg", pillText: "--paper", quote: "--marmalade", question: "--jam-ink", rule: "" },
+    warm:   { bg: "#FFE14D", text: "--fg", pill: "--fg", pillText: "#FFE14D", quote: "--jam-ink", question: "--jam-ink", rule: "" },
+    clever: { bg: "#FFFFFF", text: "--fg", pill: "--fg", pillText: "#FFFFFF", quote: "--jam", question: "--jam-ink", rule: "" },
+  };
+
+  function drawBurst(context, cx, cy, outer, inner, points) {
+    context.beginPath();
+    for (let i = 0; i < points * 2; i += 1) {
+      const radius = i % 2 === 0 ? outer : inner;
+      const angle = (Math.PI * i) / points;
+      const x = cx + Math.cos(angle) * radius;
+      const y = cy + Math.sin(angle) * radius;
+      if (i === 0) context.moveTo(x, y); else context.lineTo(x, y);
+    }
+    context.closePath();
+  }
+
+  // before = under the text, after = over it (drawn after the question line, so qEnd is known)
+  const ERA_DECO = {
+    bold: {
+      before(context, { width }) {
+        // tv colour bars along the top
+        ["#FFFFFF", "#FFEB3B", "#00BCD4", "#43A047", "#E91E63", "#F44336", "#3F51B5"].forEach((color, i) => {
+          context.fillStyle = color;
+          context.fillRect(Math.floor((width / 7) * i), 0, Math.ceil(width / 7), 64);
+        });
+      },
+      after(context, { width }) {
+        // faint scanlines over the picture
+        context.fillStyle = "rgba(30, 20, 18, 0.06)";
+        for (let y = 64; y < 1084; y += 6) context.fillRect(0, y, width, 2);
+      },
+    },
+    warm: {
+      before() {},
+      after(context, { width, inset, body, display, qEnd }) {
+        // a red-and-black ticker above the footer
+        context.fillStyle = "#1E1412";
+        context.fillRect(0, 1030, width, 54);
+        context.save();
+        context.beginPath();
+        context.rect(0, 1030, width, 54);
+        context.clip();
+        context.fillStyle = "#FFE14D";
+        context.font = `800 30px ${body}`;
+        context.textBaseline = "middle";
+        context.fillText("CALL NOW  \u2022  LINES OPEN 24x7  \u2022  LIMITED PERIOD OFFER  \u2022  CALL NOW  \u2022  LINES OPEN 24x7", 28, 1058);
+        context.restore();
+        // a starburst, if the question line leaves room for it
+        const cx = width - inset - 90;
+        if (qEnd < cx - 100) {
+          context.save();
+          context.translate(cx, 974);
+          context.rotate((-10 * Math.PI) / 180);
+          drawBurst(context, 0, 0, 92, 74, 16);
+          context.fillStyle = "#D7192F";
+          context.fill();
+          context.lineWidth = 6;
+          context.strokeStyle = "#1E1412";
+          context.stroke();
+          context.fillStyle = "#FFE14D";
+          context.font = `900 66px ${display}`;
+          context.textAlign = "center";
+          context.textBaseline = "middle";
+          context.fillText("FREE!", 0, 4);
+          context.restore();
+          context.textAlign = "left";
+        }
+        context.textBaseline = "top";
+      },
+    },
+    clever: {
+      before() {},
+      after(context, { width, inset, body, qEnd }) {
+        // a video progress bar above the footer
+        context.fillStyle = "#D9D9D9";
+        context.fillRect(0, 1070, width, 14);
+        context.fillStyle = "#D7192F";
+        context.fillRect(0, 1070, Math.round(width * 0.34), 14);
+        // a "skip ad" button, if the question line leaves room for it
+        const w = 262;
+        const x = width - inset - w;
+        if (qEnd < x - 30) {
+          context.fillStyle = "rgba(20, 14, 12, 0.92)";
+          context.beginPath();
+          context.roundRect(x, 956, w, 82, 14);
+          context.fill();
+          context.fillStyle = "#FFFFFF";
+          context.font = `700 36px ${body}`;
+          context.textBaseline = "middle";
+          context.fillText("Skip ad", x + 30, 998);
+          // play-to-bar icon
+          const ix = x + w - 62;
+          context.beginPath();
+          context.moveTo(ix, 982);
+          context.lineTo(ix, 1014);
+          context.lineTo(ix + 26, 998);
+          context.closePath();
+          context.fill();
+          context.fillRect(ix + 32, 982, 6, 32);
+          context.textBaseline = "top";
+        }
+      },
+    },
+  };
+
   function render(canvas, { brand, ad, voiceName, label, question }, themeName = "paper") {
-    const theme = THEMES[themeName] || THEMES.paper;
+    // the first card in the stack takes the look of the ad's era (not for an ad people wrote themselves)
+    const eraKey = themeName === "paper" ? voiceKey(voiceName) : "";
+    const era = ERA_THEMES[eraKey] ? eraKey : "";
+    const theme = era ? ERA_THEMES[era] : THEMES[themeName] || THEMES.paper;
     const context = canvas.getContext("2d");
     if (!context) return;
 
@@ -128,7 +240,7 @@
     if (canvas.height !== height) canvas.height = height;
 
     const style = getComputedStyle(canvas);
-    const token = name => style.getPropertyValue(name).trim();
+    const token = name => (name.startsWith("--") ? style.getPropertyValue(name).trim() : name);
     const display = token("--font-display");
     const body = token("--font");
     const ink = token("--fg");
@@ -138,6 +250,8 @@
     context.fillRect(0, 0, width, height);
     context.textBaseline = "top";
     context.textAlign = "left";
+    const deco = era ? ERA_DECO[era] : null;
+    if (deco) deco.before(context, { width, inset, body, display });
 
     context.fillStyle = text;
     drawLabel(context, { text: brand, left: inset, top: 96, width: usableWidth, size: 60, weight: 700, font: body });
@@ -172,6 +286,7 @@
 
     context.fillStyle = token(theme.question);
     drawLabel(context, { text: question, left: inset, top: 963, width: usableWidth, size: 72, weight: 900, font: display });
+    if (deco) deco.after(context, { width, inset, body, display, qEnd: inset + context.measureText(question).width });
 
     context.fillStyle = ink;
     context.fillRect(0, 1084, width, height - 1084);
@@ -209,6 +324,7 @@
     const voiceName = cleanVoice(rawVoice);
     const data = { brand, ad, voiceName, label, question };
     latest.set(canvas, data);
+    if (canvas.id === "card") eraNow = Boolean(ERA_THEMES[voiceKey(voiceName)]);
 
     if (canvas.id === "card") {
       document.getElementById("result-heading").textContent = voiceName;
@@ -239,6 +355,7 @@
   const dots = document.getElementById("card-dots");
   const styleName = document.getElementById("card-style-name");
   const COUNT = STYLE_ORDER.length;
+  let eraNow = false; // is the first card an era card (not an ad people wrote themselves)
   let front = 0;      // which style is in front (0 paper, 1 ink, 2 jam)
   let current = COUNT; // which slide in the row is in front, copies included
   let placed = false;
@@ -347,7 +464,7 @@
     STYLE_ORDER.forEach((name, i) => {
       realSlide(name)?.setAttribute("aria-hidden", i === front ? "false" : "true");
     });
-    if (styleName) styleName.textContent = `${STYLE_ORDER[front]} · ${front + 1} of ${COUNT}`;
+    if (styleName) styleName.textContent = `${STYLE_ORDER[front] === "paper" && eraNow ? "era card" : STYLE_ORDER[front]} · ${front + 1} of ${COUNT}`;
     if (dots) {
       if (dots.children.length !== COUNT) {
         dots.replaceChildren(...STYLE_ORDER.map(() => document.createElement("span")));
