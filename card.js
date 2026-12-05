@@ -93,7 +93,7 @@
   }
   // app.js may pass "brand voice: the warm one"; keep only the voice so it never doubles
   function cleanVoice(name) {
-    return String(name ?? "").replace(/^\s*brand voice:\s*/i, "").trim();
+    return String(name ?? "").replace(/^\s*(brand voice|ad era):\s*/i, "").trim();
   }
 
   function drawLabel(context, { text, left, top, width, size, weight, font }) {
@@ -143,7 +143,7 @@
     drawLabel(context, { text: brand, left: inset, top: 96, width: usableWidth, size: 60, weight: 700, font: body });
 
     // voice pill: dark pill, a dot in the voice colour, then the voice
-    const voice = `brand voice: ${voiceName}`;
+    const voice = `ad era: ${voiceName}`;
     const pillTop = 178;
     const pillHeight = 68;
     context.font = `700 32px ${body}`;

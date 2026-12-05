@@ -31,8 +31,7 @@
       card.setAttribute("data-i", String(i));
       // looks like the share card: brand, voice pill, quote mark, the ad, a dark footer strip
       if (opts.brand) card.appendChild(el("span", "deck-brand", opts.brand));
-      var voice = el("span", "opt-voice");
-      voice.setAttribute("aria-hidden", "true");
+      var voice = el("span", "opt-voice", voiceName(ad.voice));
       card.appendChild(voice);
       card.appendChild(el("span", "deck-quote", "\u201C"));
       card.appendChild(el("span", "opt-text", ad.text));
