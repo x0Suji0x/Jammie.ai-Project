@@ -2,9 +2,8 @@
 // contract: window.shareTo(channel, link, message), window.saveCard(canvas), window.WAITLIST
 
 (function () {
-  // Replace `pick-my-ad` with the exact team tag from the Jammie build kit when ready.
   window.WAITLIST =
-    "https://jammie.ai/?utm_source=viralhack&utm_campaign=pick-my-ad";
+    "https://jammie.ai/?utm_source=viralhack&utm_campaign=ad-or-nah";
 
   document.addEventListener("DOMContentLoaded", function () {
     var wl = document.getElementById("waitlist");
@@ -118,7 +117,7 @@
     }
     var img = document.createElement("img");
     img.id = "card-preview";
-    img.alt = "pick my ad share card — press and hold to save";
+    img.alt = "ad or nah? share card — press and hold to save";
     img.src = dataUrl;
     img.style.maxWidth = "100%";
     img.style.height = "auto";
@@ -143,7 +142,7 @@
     try {
       var a = document.createElement("a");
       a.href = dataUrl;
-      a.download = "pick-my-ad.png";
+      a.download = "ad-or-nah.png";
       a.rel = "noopener";
       document.body.appendChild(a);
       a.click();
