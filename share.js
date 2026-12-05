@@ -101,6 +101,26 @@
     return false;
   };
 
+  window.shareCardImage = async function shareCardImage(canvas) {
+    if (typeof navigator.share !== "function" || typeof navigator.canShare !== "function") {
+      return false;
+    }
+
+    // Keep this synchronous until share() so the browser sees the button tap.
+    var preview = document.getElementById("card-image");
+    var dataUrl = preview && !preview.hidden ? preview.src : canvas.toDataURL("image/png");
+    var prefix = "data:image/png;base64,";
+    if (!dataUrl.startsWith(prefix)) return false;
+    var bytes = Uint8Array.from(atob(dataUrl.slice(prefix.length)), function (byte) {
+      return byte.charCodeAt(0);
+    });
+    var file = new File([bytes], "ad-or-nah.png", { type: "image/png" });
+    var data = { files: [file] };
+    if (!navigator.canShare(data)) return false;
+    await navigator.share(data);
+    return true;
+  };
+
   function ensureCardPreviewImg(canvas, dataUrl) {
     var existing =
       document.getElementById("card-image") ||

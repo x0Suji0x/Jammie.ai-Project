@@ -303,12 +303,29 @@
       track('share_clicked', { channel: channel });
       if (window.shareTo) { try { window.shareTo(channel, S.link, msgText()); return; } catch (e) {} }
       // fallback so the buttons never go dead
-      var text = msgText() + ' ' + S.link;
-      if (channel === 'whatsapp') window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener,noreferrer');
-      else if (channel === 'linkedin') window.open('https://www.linkedin.com/sharing/share-offsite/?url=' + encodeURIComponent(S.link), '_blank', 'noopener,noreferrer');
+      if (channel === 'linkedin') window.open('https://www.linkedin.com/sharing/share-offsite/?url=' + encodeURIComponent(S.link), '_blank', 'noopener,noreferrer');
       else copyFallback();
     }
-    $('btn-wa').addEventListener('click', function () { share('whatsapp'); });
+    var whatsapp = $('btn-wa');
+    whatsapp.addEventListener('click', async function () {
+      track('share_clicked', { channel: 'whatsapp' });
+      var actions = whatsapp.parentNode;
+      msg('', actions);
+      if (!S.cardReady) {
+        msg('card image is not ready yet.', actions);
+        return;
+      }
+
+      whatsapp.disabled = true;
+      try {
+        if (await window.shareCardImage($('card'))) return;
+      } catch (error) {
+        if (error.name === 'AbortError') return;
+      } finally {
+        whatsapp.disabled = false;
+      }
+      msg('tap save card, then attach the image in WhatsApp.', actions);
+    });
     $('btn-li').addEventListener('click', function () { share('linkedin'); });
     $('btn-copy').addEventListener('click', function () { share('copy'); });
     $('btn-save').addEventListener('click', function () {
