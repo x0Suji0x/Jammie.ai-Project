@@ -19,8 +19,8 @@
     ],
     warm: [
       "but wait, there's more! buy {brand} {product}, get one free!*",
-      "call now, {buyer}! {brand} {product}. lines open 24x7.",
       "limited period offer! {brand} {product} for {buyer}. hurry!",
+      "call now, {buyer}! {brand} {product}. lines open 24x7.",
       "sms {tag} now and win free {product}! t&c apply.",
       "free! free! free! a gift with every {brand} {product}!"
     ],
