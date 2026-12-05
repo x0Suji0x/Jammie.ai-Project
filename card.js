@@ -269,6 +269,7 @@
         image.width = 1080;
         image.height = 1350;
         image.alt = "";
+        image.draggable = false;
         image.hidden = true;
         slide.append(other, image);
         track.append(slide);
@@ -286,6 +287,7 @@
         image.width = 1080;
         image.height = 1350;
         image.alt = "";
+        image.draggable = false;
         slide.append(image);
         return slide;
       });
@@ -392,8 +394,46 @@
     track.addEventListener("touchend", lift, { passive: true });
     track.addEventListener("touchcancel", lift, { passive: true });
     window.addEventListener("resize", () => { placed = false; updateStack(); });
+    // on a computer a mouse can't scroll the row by itself, so a mouse drag
+    // moves it by hand and then snaps to the next card in that direction
+    let mouse = null;
+    let dragged = false;
+    track.addEventListener("dragstart", event => event.preventDefault());
+    track.addEventListener("pointerdown", event => {
+      if (event.pointerType !== "mouse" || event.button !== 0) return;
+      mouse = { x: event.clientX, left: track.scrollLeft, from: current, id: event.pointerId };
+      dragged = false;
+      touching = true;
+    });
+    track.addEventListener("pointermove", event => {
+      if (!mouse || event.pointerId !== mouse.id) return;
+      const dx = event.clientX - mouse.x;
+      if (!dragged && Math.abs(dx) < 6) return;
+      if (!dragged) {
+        dragged = true;
+        track.classList.add("is-dragging");
+        try { track.setPointerCapture(event.pointerId); } catch (_) {}
+      }
+      track.scrollLeft = mouse.left - dx;
+    });
+    const drop = event => {
+      if (!mouse || event.pointerId !== mouse.id) return;
+      const dx = event.clientX - mouse.x;
+      const from = mouse.from;
+      mouse = null;
+      touching = false;
+      if (!dragged) return;
+      track.classList.remove("is-dragging");
+      const size = slides()[from]?.offsetWidth || 1;
+      const step = Math.abs(dx) > size * 0.15 ? (dx < 0 ? 1 : -1) * Math.max(1, Math.round(Math.abs(dx) / size)) : 0;
+      goTo(from + step);
+    };
+    track.addEventListener("pointerup", drop);
+    track.addEventListener("pointercancel", drop);
+
     // tapping a card that peeks out brings it to the front
     track.addEventListener("click", event => {
+      if (dragged) { dragged = false; return; } // the end of a drag is not a tap
       const index = slides().indexOf(event.target.closest(".card-slide"));
       if (index >= 0 && index !== current) goTo(index);
     });

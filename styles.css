@@ -272,6 +272,11 @@ input:hover, input:focus { border-color: var(--fg-3); }
 }
 
 .card-track::-webkit-scrollbar { display: none; }
+@media (pointer: fine) {
+  .card-track { cursor: grab; user-select: none; -webkit-user-select: none; }
+  .card-track.is-dragging { cursor: grabbing; scroll-snap-type: none; }
+}
+.card-slide img { -webkit-user-drag: none; }
 .card-track::before, .card-track::after {
   content: "";
   flex: none;
