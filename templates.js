@@ -45,6 +45,21 @@
     }
   };
 
+  // made up brands for the "no brand? make one up" button.
+  // all invented for the toy. do a quick search before shipping to be sure none is real.
+  var DREAM_BRANDS = [
+    { brand: "kettle theory", product: "cold brew chai", buyer: "college students" },
+    { brand: "odd sock club", product: "mismatched socks", buyer: "anyone missing a sock" },
+    { brand: "nap atlas", product: "travel neck pillows", buyer: "night bus riders" },
+    { brand: "leafling", product: "hard to kill plants", buyer: "new plant parents" },
+    { brand: "desk drawer co", product: "office snacks", buyer: "busy remote workers" },
+    { brand: "pocket pages", product: "tiny notebooks", buyer: "list makers" },
+    { brand: "slow spoon", product: "overnight oats", buyer: "breakfast skippers" },
+    { brand: "loop and lace", product: "handmade keychains", buyer: "people who lose keys" },
+    { brand: "monsoon mood", product: "scented candles", buyer: "rainy day lovers" },
+    { brand: "bright side tees", product: "pun t-shirts", buyer: "dad joke fans" }
+  ];
+
   function clean(s) {
     return String(s || "").replace(/\s+/g, " ").trim().toLowerCase();
   }
@@ -88,7 +103,14 @@
     });
   }
 
+  function randomDreamBrand() {
+    var d = DREAM_BRANDS[Math.floor(Math.random() * DREAM_BRANDS.length)];
+    return { brand: d.brand, product: d.product, buyer: d.buyer };
+  }
+
   window.VOICES = VOICES;
   window.makeAds = makeAds;
   window.adFromTemplate = adFromTemplate;
+  window.DREAM_BRANDS = DREAM_BRANDS;
+  window.randomDreamBrand = randomDreamBrand;
 })();
