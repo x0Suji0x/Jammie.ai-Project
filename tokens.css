@@ -1,0 +1,36 @@
+:root,
+.card-preview {
+  --bg: #FFFFFF;
+  --s1: #FFFFFF;
+  --s2: #F4EEE3;
+  --line: #E7DFD0;
+  --fg: #1E1412;
+  --fg-2: #6E5A4C;
+  --fg-3: #7A6454;
+  --fg-4: #C9B6A3;
+  --jam: #D7192F;
+  --jam-ink: #B3122A;
+  --on-jam: #FFF4E2;
+  --paper: #FFF4E2;
+  --marmalade: #F28C1B;
+  --blackcurrant: #3A1B4A;
+  --berry-cream: #FFB3C4;
+  --toast: #C98A3D;
+  --font: "Hanken Grotesk", -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Sofia Sans Extra Condensed", "Arial Narrow", sans-serif;
+  --r-card: 24px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #000000;
+    --s1: #000000;
+    --s2: #121212;
+    --line: #262626;
+    --fg: #FAFAFA;
+    --fg-2: #A8A8A8;
+    --fg-3: #8A8A8A;
+    --fg-4: #4A4A4A;
+    --jam-ink: #FF6B75;
+  }
+}
