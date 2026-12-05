@@ -39,6 +39,9 @@
     .g-card-img { width: 100%; height: auto; border-radius: 18px; display: block; background: #1e1412; }
     .g-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .g-actions .wide { grid-column: 1 / -1; }
+    #g-next.counting { background-image: linear-gradient(rgba(255,255,255,.22), rgba(255,255,255,.22)); background-repeat: no-repeat; background-size: 0 100%; animation: gfill var(--wait, 3s) linear forwards; }
+    @keyframes gfill { to { background-size: 100% 100%; } }
+    @media (prefers-reduced-motion: reduce) { #g-next.counting { animation: none; } }
     .g-break { display: grid; gap: 6px; color: var(--fg-2); }
     @media (prefers-reduced-motion: reduce) { .g-bar > i { transition: none; } }
   </style>
@@ -259,6 +262,7 @@
     }
 
     function start() {
+      clearTimeout(S.timer);
       S = { i: 0, score: 0, streak: 0, best: 0, deck: deal(), by: { bold: [0, 0], warm: [0, 0], clever: [0, 0], s20: [0, 0], s30: [0, 0] }, locked: false };
       t("game_started");
       round();
@@ -275,6 +279,8 @@
       $("g-tell").textContent = "";
       $("g-next").hidden = true;
       S.locked = false;
+      clearTimeout(S.timer); S.moved = false;
+      $("g-next").classList.remove("counting");
       [].forEach.call($("g-opts").children, function (el) { el.className = "opt g-opt"; el.disabled = false; });
       show("g-round");
       if (S.i > 0) $("g-opts").firstElementChild.focus();
@@ -295,7 +301,17 @@
       $("g-streak").textContent = streakText(S.streak);
       $("g-next").textContent = S.i === ROUNDS - 1 ? "get my verdict" : "next ad";
       $("g-next").hidden = false;
-      $("g-next").focus();
+      // move on by itself after a moment (longer after a miss, so the joke can be read); the button skips ahead.
+      var wait = ok ? 3000 : 4200;
+      $("g-next").style.setProperty("--wait", wait + "ms");
+      $("g-next").classList.remove("counting"); void $("g-next").offsetWidth; $("g-next").classList.add("counting");
+      S.timer = setTimeout(advance, wait);
+    }
+    function advance() {
+      if (S.moved) return;
+      S.moved = true; clearTimeout(S.timer);
+      S.i++;
+      if (S.i >= ROUNDS) finish(); else round();
     }
 
     function rank(score) {
@@ -329,7 +345,7 @@
 
     $("g-play").addEventListener("click", start);
     $("g-again").addEventListener("click", start);
-    $("g-next").addEventListener("click", function () { S.i++; if (S.i >= ROUNDS) finish(); else round(); });
+    $("g-next").addEventListener("click", advance);
     $("g-opts").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) answer(b.dataset.v); });
     $("g-share").addEventListener("click", function () {
       t("game_share_clicked", { score: S.score, channel: "whatsapp" });
