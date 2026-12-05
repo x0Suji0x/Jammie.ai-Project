@@ -315,6 +315,8 @@ input:hover, input:focus { border-color: var(--fg-3); }
 }
 
 .deck-count { color: var(--fg-2); font-size: .8125rem; }
+.deck-more { justify-self: center; color: var(--fg-2); font-size: .9375rem; text-decoration: underline; text-underline-offset: 3px; background: none; }
+.deck-more:hover { color: var(--fg); background: none; }
 
 @media (prefers-reduced-motion: no-preference) {
   .deck-card { transition: transform .22s ease, opacity .2s; }

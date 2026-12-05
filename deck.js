@@ -56,8 +56,13 @@
     controls.appendChild(count);
     controls.appendChild(runBtn);
 
+    // always there, so nobody has to say nah three times to get new ads
+    var reroll = el("button", "button button-quiet deck-more", "make 3 more");
+    reroll.type = "button";
+
     box.appendChild(stack);
     box.appendChild(controls);
+    box.appendChild(reroll);
 
     function layout() {
       cards.forEach(function (card, i) {
@@ -71,6 +76,7 @@
       var done = top >= cards.length;
       empty.hidden = !done;
       controls.hidden = done;
+      reroll.hidden = done; // the empty card has its own big button
       count.textContent = done ? "" : (top + 1) + " of " + cards.length;
       if (done && opts.onEmpty) opts.onEmpty();
     }
@@ -140,6 +146,7 @@
     nahBtn.addEventListener("click", function () { decide(-1); });
     runBtn.addEventListener("click", function () { decide(1); });
     more.addEventListener("click", function () { if (opts.onMore) opts.onMore(); });
+    reroll.addEventListener("click", function () { if (!busy && opts.onMore) opts.onMore(); });
 
     layout();
     return { nah: function () { decide(-1); }, run: function () { decide(1); } };
