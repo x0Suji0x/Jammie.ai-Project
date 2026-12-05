@@ -18,6 +18,7 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://ad-or-nah.vercel.app/og-game.png">
+  <link rel="icon" type="image/png" href="assets/jammie-mascot-avatar-400.png">
   <link rel="stylesheet" href="styles.css">
   <style>
     .g-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--fg-2); font-weight: 600; }
@@ -35,6 +36,7 @@
     .g-big { font-family: var(--font-display); font-weight: 900; font-size: 4.5rem; line-height: .9; margin: 0; }
     .g-rank { font-family: var(--font-display); font-weight: 800; font-size: 2.2rem; line-height: 1; margin: 0; color: var(--marmalade); }
     .g-break { display: grid; gap: 6px; color: var(--fg-2); }
+    @media (prefers-reduced-motion: reduce) { .g-bar > i { transition: none; } }
   </style>
 </head>
 <body>
@@ -45,8 +47,9 @@
     </div>
   </header>
   <main class="app">
+    <noscript><p>this game needs javascript. turn it on and reload.</p></noscript>
     <section class="screen" id="g-start">
-      <h1>which ad<br>era?</h1>
+      <h1>which ad <br>era?</h1>
       <p>10 ads. 3 eras. guess where each one is from, then find out what kind of ad kid you are.</p>
       <button class="button button-jam" id="g-play" type="button">play</button>
     </section>
@@ -74,6 +77,7 @@
     </section>
   </main>
 
+  <script defer src="/_vercel/insights/script.js"></script>
   <script src="analytics.js"></script>
   <script src="templates.js"></script>
   <script src="share.js"></script>
@@ -123,6 +127,7 @@
       S.locked = false;
       [].forEach.call($("g-opts").children, function (el) { el.className = "opt g-opt"; el.disabled = false; });
       show("g-round");
+      if (S.i > 0) $("g-opts").firstElementChild.focus();
     }
 
     function answer(v) {
