@@ -56,7 +56,11 @@
     .g-bridge { display: grid; gap: 12px; padding: 20px 18px; border-radius: 20px; background: var(--s2); border: 1px solid var(--line); margin-top: 8px; }
     .g-bridge h2 { margin: 0; font-size: 2.2rem; }
     .g-bridge p { margin: 0; color: var(--fg-2); }
-    .g-bridge-fields { display: grid; gap: 10px; }
+    .g-eras { display: grid; gap: 8px; }
+    .g-era { font: inherit; font-weight: 700; text-align: left; padding: 12px 14px; border-radius: 14px; border: 2px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer; }
+    .g-era[aria-pressed="true"] { border-color: var(--marmalade); background: color-mix(in srgb, var(--marmalade), transparent 82%); }
+    .g-bridge-out .g-ad p, .g-era, .g-bridge input { overflow-wrap: anywhere; }
+    .g-era:disabled { opacity: .55; cursor: not-allowed; }
     .g-bridge label { display: grid; gap: 6px; font-weight: 700; }
     .g-bridge input { font: inherit; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
     .g-bridge-out { display: grid; gap: 10px; }
@@ -123,16 +127,15 @@
         <button class="button button-outline wide" id="g-switch" type="button"></button>
       </div>
       <div class="g-bridge" id="g-bridge">
-        <h2 id="g-bridge-h">now do it for your brand</h2>
-        <p>you just learned how every era sounds. jammie does this for real businesses. try a taste: type your brand and we write it in your best era.</p>
-        <div class="g-bridge-fields">
-          <label>brand name <input id="b-brand" type="text" maxlength="24" autocomplete="off" placeholder="e.g. chai lab"></label>
-          <label>what you sell <input id="b-product" type="text" maxlength="30" autocomplete="off" placeholder="e.g. cold brew chai"></label>
-        </div>
-        <button class="button button-jam" id="b-make" type="button">write my ads</button>
+        <h2>rewrite your own ad in any era</h2>
+        <p>paste one line you really use for your business. every era you got right in the game is unlocked. jammie does the real version of this for real businesses.</p>
+        <label>your line <input id="b-line" type="text" maxlength="90" autocomplete="off" placeholder="e.g. cold brew chai, made for slow mornings"></label>
+        <div class="g-eras" id="b-eras" role="group" aria-label="pick an era"></div>
+        <p class="g-fine">🔒 means get that era right in the game to unlock it.</p>
+        <button class="button button-jam" id="b-make" type="button">rewrite it</button>
         <p class="g-tell" id="b-err" role="status" aria-live="polite" style="min-height:0;margin:0"></p>
         <div id="b-out" class="g-bridge-out"></div>
-        <p class="g-fine" id="b-fine" hidden>a toy template, not the real thing. jammie's real version writes ads that fit your actual business.</p>
+        <p class="g-fine" id="b-fine" hidden>a toy: it wraps your line in each era's habits. jammie's real version rewrites the whole message for your actual business.</p>
         <a class="button button-jam" id="b-wait" href="https://jammie.ai/?utm_source=viralhack&amp;utm_campaign=ad-or-nah" target="_blank" rel="noopener noreferrer" hidden>get jammie to write the real ones</a>
       </div>
     </section>
@@ -505,8 +508,7 @@
         d.textContent = ERA[v].name + ": " + S.by[v][0] + " of " + S.by[v][1];
         $("g-break").appendChild(d);
       });
-      $("g-bridge-h").textContent = "now write a " + PACKS.ads.era[S.bestEra].name.replace(/^the /, "") + " ad for your brand";
-      $("b-out").innerHTML = ""; $("b-fine").hidden = true; $("b-wait").hidden = true; $("b-make").textContent = "write my ads";
+      bridgeSetup();
       drawCard();
       t("game_finished", { mode: "arcade", pack: PACK, score: S.points, answered: S.answered, right: S.right, best_combo: S.bestMult, best_streak: S.bestStreak, lives_left: S.lives, kid: S.kid || "none", challenge: S.vs ? (S.points > S.vs.points ? "won" : S.points < S.vs.points ? "lost" : "tie") : "no" });
       show("g-end");
@@ -540,33 +542,59 @@
     });
     $("g-opts").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) answer(b.dataset.v); });
 
-    // ---- bridge: the same writing jammie does, for the player's own brand ----
-    function bridgeFill(tpl, brand, product) {
-      return tpl.replace(/\{brand\}/g, brand).replace(/\{product\}/g, product).replace(/\{buyer\}/g, "curious shoppers").replace(/\s+/g, " ").trim();
+    // ---- bridge: rewrite your own line in an era. eras you got right are unlocked. ----
+    var FRAMES = {
+      bold: ["back after the cricket over: {l}", "{l} now in a new family pack.", "{l} ask your father. he'll say yes.", "{l} available at your neighbourhood shop.*"],
+      warm: ["but wait, there's more! {l} call in the next 10 minutes.", "{l} order now and we'll double the offer. we don't know how.", "introducing: {l} lines open 24x7.", "{l} results not typical.*"],
+      clever: ["you can skip this ad in 5 seconds. {l}", "{l} like, share and tag the friend who needs it.", "{l} link in description. description says link in video.", "5 reasons to read this: {l} number 4 will shock your aunt."],
+      s20: ["not sponsored. (it is.) {l}", "pov: {l} link in bio.", "wait for the beat drop. {l} that's it. that's the ad.", "{l} use code BESTIE. saves you 4 rupees."],
+      s30: ["your assistant read this and approved: {l}", "{l} (your assistant already ordered it.)", "we sell to your assistant now. it loved this: {l}", "{l} your future self says yes. your future bank disagrees."]
+    };
+    var pickedEra = null;
+    function bridgeSetup() {
+      var box = $("b-eras"), unlocked = {}, any = false;
+      VOICES.forEach(function (v) { if (S.by[v][0] > 0) { unlocked[v] = true; any = true; } });
+      if (!any) unlocked[S.bestEra || "clever"] = true; // everyone gets one
+      box.innerHTML = ""; pickedEra = null;
+      VOICES.forEach(function (v) {
+        var b = document.createElement("button"); b.type = "button"; b.className = "g-era"; b.dataset.era = v;
+        var open = !!unlocked[v];
+        b.textContent = (open ? "" : "\uD83D\uDD12 ") + PACKS.ads.era[v].name;
+        if (!open) b.setAttribute("aria-label", PACKS.ads.era[v].name + ", locked. get one right in the game to unlock.");
+        b.disabled = !open; b.setAttribute("aria-pressed", "false");
+        b.addEventListener("click", function () {
+          pickedEra = v;
+          [].forEach.call(box.children, function (el) { el.setAttribute("aria-pressed", String(el === b)); });
+        });
+        box.appendChild(b);
+      });
+      var first = [].find.call(box.children, function (el) { return !el.disabled; });
+      if (first) first.click();
+      $("b-out").innerHTML = ""; $("b-fine").hidden = true; $("b-wait").hidden = true; $("b-make").textContent = "rewrite it"; $("b-err").textContent = "";
     }
-    function bridgeClean(v) { return String(v || "").replace(/\s+/g, " ").trim().toLowerCase().replace(/[<>]/g, ""); }
     $("b-make").addEventListener("click", function () {
-      var brand = bridgeClean($("b-brand").value), product = bridgeClean($("b-product").value);
+      var line = String($("b-line").value || "").replace(/\s+/g, " ").trim().replace(/[<>]/g, "").replace(/[.\s]+$/, "");
       $("b-err").textContent = "";
-      if (!brand || !product) { $("b-err").textContent = "add a brand name and what you sell. short is fine."; return; }
-      if (window.isBlocked && (window.isBlocked(brand) || window.isBlocked(product))) { $("b-err").textContent = "let's keep it friendly. try another name."; return; }
-      var era = S.bestEra || "clever", pool = ADS_LINES[era].slice(), out = $("b-out");
-      for (var k = pool.length - 1; k > 0; k--) { var j = Math.floor(Math.random() * (k + 1)); var x = pool[k]; pool[k] = pool[j]; pool[j] = x; }
+      if (!line) { $("b-err").textContent = "paste a line you use. short is fine."; return; }
+      if (window.isBlocked && window.isBlocked(line)) { $("b-err").textContent = "let's keep it friendly. try another line."; return; }
+      if (!pickedEra) { $("b-err").textContent = "pick an unlocked era."; return; }
+      var frames = FRAMES[pickedEra].slice(), out = $("b-out");
+      for (var k = frames.length - 1; k > 0; k--) { var j = Math.floor(Math.random() * (k + 1)); var x = frames[k]; frames[k] = frames[j]; frames[j] = x; }
       out.innerHTML = "";
-      pool.slice(0, 3).forEach(function (tpl) {
-        var line = bridgeFill(tpl, brand, product);
+      frames.slice(0, 3).forEach(function (f) {
+        var text = f.replace("{l}", line + (/[!?]$/.test(line) ? "" : ".")).replace(/\.\.+/g, ".");
         var card = document.createElement("div"); card.className = "g-ad";
-        var small = document.createElement("small"); small.textContent = PACKS.ads.era[era].name;
-        var p = document.createElement("p"); p.textContent = line;
+        var small = document.createElement("small"); small.textContent = PACKS.ads.era[pickedEra].name;
+        var p = document.createElement("p"); p.textContent = text;
         var btn = document.createElement("button"); btn.type = "button"; btn.className = "button button-outline"; btn.textContent = "copy";
-        btn.addEventListener("click", function () { t("bridge_copy", { era: era }); copyText(line).then(function (ok) { flash(btn, ok ? "copied!" : "press and hold the line"); }); });
+        btn.addEventListener("click", function () { t("bridge_copy", { era: pickedEra }); copyText(text).then(function (ok) { flash(btn, ok ? "copied!" : "press and hold the line"); }); });
         card.appendChild(small); card.appendChild(p); card.appendChild(btn); out.appendChild(card);
       });
-      $("b-make").textContent = "write 3 more";
+      $("b-make").textContent = "rewrite again";
       $("b-fine").hidden = false; $("b-wait").hidden = false;
-      t("bridge_generated", { era: era, pack: PACK });
+      t("bridge_generated", { era: pickedEra, pack: PACK });
     });
-    $("b-wait").addEventListener("click", function () { t("bridge_waitlist_clicked", { era: S.bestEra || "none" }); });
+    $("b-wait").addEventListener("click", function () { t("bridge_waitlist_clicked", { era: pickedEra || "none" }); });
 
     // ---- sharing ----
     function copyText(text) {
