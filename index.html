@@ -35,6 +35,10 @@
     .g-tell { min-height: 3.2em; color: var(--fg-2); margin: 0; }
     .g-big { font-family: var(--font-display); font-weight: 900; font-size: 4.5rem; line-height: .9; margin: 0; }
     .g-rank { font-family: var(--font-display); font-weight: 800; font-size: 2.2rem; line-height: 1; margin: 0; color: var(--marmalade); }
+    .g-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .g-card-img { width: 100%; height: auto; border-radius: 18px; display: block; background: #1e1412; }
+    .g-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .g-actions .wide { grid-column: 1 / -1; }
     .g-break { display: grid; gap: 6px; color: var(--fg-2); }
     @media (prefers-reduced-motion: reduce) { .g-bar > i { transition: none; } }
   </style>
@@ -70,12 +74,19 @@
     </section>
 
     <section class="screen" id="g-end" hidden>
-      <p class="g-big" id="g-score"></p>
-      <p class="g-rank" id="g-rank"></p>
-      <p id="g-kid"></p>
-      <div class="g-break" id="g-break"></div>
-      <button class="button button-jam" id="g-share" type="button">make a friend feel old on whatsapp</button>
-      <button class="button button-outline" id="g-again" type="button">play again</button>
+      <div class="g-sr" id="g-text">
+        <p id="g-score"></p><p id="g-rank"></p><p id="g-kid"></p><div id="g-break"></div>
+      </div>
+      <img class="g-card-img" id="card-image" alt="your result card" width="1080" height="1350">
+      <div class="g-actions">
+        <button class="button button-jam wide" id="g-share" type="button">make a friend feel old on whatsapp</button>
+        <button class="button button-outline" id="g-native" type="button">share card</button>
+        <button class="button button-outline" id="g-li" type="button">share on linkedin</button>
+        <button class="button button-outline" id="g-save" type="button">save card</button>
+        <button class="button button-outline" id="btn-copy" type="button">copy link</button>
+        <input id="link-box" class="g-sr" type="text" readonly hidden aria-label="share link">
+        <button class="button button-outline wide" id="g-again" type="button">play again</button>
+      </div>
     </section>
   </main>
 
@@ -151,6 +162,71 @@
       return picked.sort(function () { return Math.random() - 0.5; });
     }
 
+
+    // ---- result card: a 1080x1350 picture the player can save or send ----
+    var CARD = document.createElement("canvas");
+    CARD.width = 1080; CARD.height = 1350;
+    var mascot = new Image();
+    mascot.src = "assets/jammie-mascot-avatar-400.png";
+    function wrap(ctx, text, x, y, maxW, lh) {
+      var words = text.split(" "), line = "", yy = y;
+      words.forEach(function (w) {
+        var test = line ? line + " " + w : w;
+        if (ctx.measureText(test).width > maxW && line) { ctx.fillText(line, x, yy); line = w; yy += lh; } else { line = test; }
+      });
+      ctx.fillText(line, x, yy);
+      return yy;
+    }
+    function paintCard() {
+      var c = CARD.getContext("2d"), W = 1080, H = 1350, X = 80;
+      var DISP = '"Sofia Sans Extra Condensed", "Arial Narrow", sans-serif', BODY = '"Hanken Grotesk", Arial, sans-serif';
+      c.fillStyle = "#1e1412"; c.fillRect(0, 0, W, H);
+      var bars = ["#c9c9c9", "#e6d84a", "#4ac9c9", "#5ac95a", "#c94ac9", "#c94a4a", "#4a4ac9"];
+      bars.forEach(function (col, i) { c.fillStyle = col; c.fillRect(i * W / 7, 0, W / 7 + 1, 26); });
+      c.textBaseline = "alphabetic";
+      c.fillStyle = "#c9b6a3"; c.font = "700 38px " + BODY;
+      c.fillText("ad or nah  ·  which ad era?", X, 112);
+      c.fillStyle = "#fff4e2"; c.font = "900 330px " + DISP;
+      c.fillText(S.score + "/" + ROUNDS, X - 6, 410);
+      c.fillStyle = "#f28c1b"; c.font = "900 76px " + DISP;
+      var yy = wrap(c, rank(S.score), X, 510, W - 2 * X, 76);
+      c.fillStyle = "#fff4e2"; c.font = "900 104px " + DISP;
+      var big = S.kid ? "you are " + S.kid + "." : "every era fooled you.";
+      yy = wrap(c, big, X, yy + 118, W - 2 * X, 100);
+      c.fillStyle = "#c9b6a3"; c.font = "600 38px " + BODY;
+      yy = wrap(c, S.kid ? S.joke : "honestly, iconic.", X, yy + 62, W - 2 * X, 50);
+      var y = Math.max(yy + 80, 960);
+      VOICES.forEach(function (v) {
+        if (!S.by[v][1]) return;
+        var got = S.by[v][0], asked = S.by[v][1], nm = ERA[v].name.replace(/^the /, "");
+        c.fillStyle = "#fff4e2"; c.font = "700 32px " + BODY;
+        c.fillText(nm, X, y);
+        c.fillStyle = "#3a2a24"; c.fillRect(560, y - 26, 330, 26);
+        c.fillStyle = "#d7192f"; c.fillRect(560, y - 26, 330 * got / asked, 26);
+        c.fillStyle = "#c9b6a3"; c.font = "700 30px " + BODY;
+        c.fillText(got + "/" + asked, 914, y);
+        y += 52;
+      });
+      if (mascot.complete && mascot.naturalWidth) c.drawImage(mascot, X, H - 150, 84, 84);
+      c.fillStyle = "#fff4e2"; c.font = "800 44px " + BODY;
+      c.fillText("can you beat me?", X + 108, H - 96);
+      c.fillStyle = "#c9b6a3"; c.font = "600 30px " + BODY;
+      c.fillText("ad-or-nah.vercel.app  ·  made with jammie", X + 108, H - 54);
+    }
+    function drawCard() {
+      var fonts = [document.fonts.load('900 100px "Sofia Sans Extra Condensed"'), document.fonts.load('700 30px "Hanken Grotesk"'), document.fonts.load('600 30px "Hanken Grotesk"'), document.fonts.load('800 30px "Hanken Grotesk"')];
+      var imgReady = mascot.complete ? Promise.resolve() : new Promise(function (r) { mascot.onload = mascot.onerror = r; });
+      Promise.all(fonts.concat([imgReady])).catch(function () {}).then(function () {
+        paintCard();
+        $("card-image").src = CARD.toDataURL("image/png");
+        $("card-image").alt = "your result card: " + S.score + " out of " + ROUNDS + ", " + rank(S.score) + (S.kid ? ", you are " + S.kid : "");
+      });
+    }
+    function shareLink() { return location.origin + location.pathname + "?ref=share"; }
+    function caption() {
+      return "i got " + S.score + "/" + ROUNDS + " on which ad era. " + (S.kid ? "apparently i am " + S.kid + " (" + S.joke + ") " : "every era fooled me. ") + "beat that:";
+    }
+
     function start() {
       S = { i: 0, score: 0, streak: 0, best: 0, deck: deal(), by: { bold: [0, 0], warm: [0, 0], clever: [0, 0], s20: [0, 0], s30: [0, 0] }, locked: false };
       t("game_started");
@@ -214,6 +290,8 @@
         $("g-break").appendChild(d);
       });
       $("g-fill").style.width = "100%";
+      S.bestEra = bestEra;
+      drawCard();
       t("game_finished", { score: S.score, best_streak: S.best, kid: S.kid || "none" });
       show("g-end");
     }
@@ -223,10 +301,30 @@
     $("g-next").addEventListener("click", function () { S.i++; if (S.i >= ROUNDS) finish(); else round(); });
     $("g-opts").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) answer(b.dataset.v); });
     $("g-share").addEventListener("click", function () {
-      var link = location.origin + location.pathname + "?ref=share";
-      var msg = "i got " + S.score + "/" + ROUNDS + " on which ad era. " + (S.kid ? "apparently i am " + S.kid + " (" + S.joke + ") " : "every era fooled me. ") + "beat that:";
-      t("game_share_clicked", { score: S.score });
-      window.shareTo("whatsapp", link, msg);
+      t("game_share_clicked", { score: S.score, channel: "whatsapp" });
+      window.shareTo("whatsapp", shareLink(), caption());
+    });
+    $("g-li").addEventListener("click", function () {
+      t("game_share_clicked", { score: S.score, channel: "linkedin" });
+      window.shareTo("linkedin", shareLink(), caption());
+    });
+    $("btn-copy").addEventListener("click", function () {
+      t("game_share_clicked", { score: S.score, channel: "copy" });
+      window.shareTo("copy", shareLink(), caption());
+    });
+    $("g-native").addEventListener("click", function () {
+      t("game_share_clicked", { score: S.score, channel: "card" });
+      var link = shareLink();
+      var p;
+      try { p = window.shareCardImage(CARD, caption() + " " + link); } catch (e) { p = Promise.resolve(false); }
+      Promise.resolve(p).then(function (ok) { if (!ok) window.shareTo("whatsapp", link, caption()); })
+        .catch(function (e) { if (e && e.name !== "AbortError") window.shareTo("whatsapp", link, caption()); });
+    });
+    $("g-save").addEventListener("click", function () {
+      t("game_card_saved", { score: S.score });
+      var a = document.createElement("a");
+      a.href = $("card-image").src; a.download = "which-ad-era.png"; a.rel = "noopener";
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
     });
   })();
   </script>
