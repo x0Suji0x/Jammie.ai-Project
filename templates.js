@@ -26,6 +26,25 @@
     ]
   };
 
+  var VOICES = {
+    bold: {
+      name: "the bold one",
+      line: "you say it straight and you say it first. people remember that."
+    },
+    warm: {
+      name: "the warm one",
+      line: "you make people feel looked after before they buy anything."
+    },
+    clever: {
+      name: "the clever one",
+      line: "you make people smile first, then you make them curious."
+    },
+    original: {
+      name: "the original",
+      line: "you skipped all three and wrote your own. that's a founder move."
+    }
+  };
+
   function clean(s) {
     return String(s || "").replace(/\s+/g, " ").trim().toLowerCase();
   }
@@ -69,6 +88,7 @@
     });
   }
 
+  window.VOICES = VOICES;
   window.makeAds = makeAds;
   window.adFromTemplate = adFromTemplate;
 })();
