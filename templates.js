@@ -36,15 +36,15 @@
   var VOICES = {
     bold: {
       name: "the 90s tv break",
-      line: "you'd have had a jingle on sunday tv. people would still hum it."
+      line: "a sunday tv break voice. give people a line they can repeat."
     },
     warm: {
       name: "the 2000s teleshop",
-      line: "you'd sell it at 2 am with a free gift. and it would work."
+      line: "a late night teleshop voice. show the product doing its thing."
     },
     clever: {
       name: "the 2010s internet ad",
-      line: "you'd go viral once, then ask everyone to tag a friend."
+      line: "a 2010s internet ad voice. give someone a specific friend to tag."
     },
     original: {
       name: "the original",

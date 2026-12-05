@@ -28,6 +28,38 @@
   var blocked = function (t) { try { return window.isBlocked ? !!window.isBlocked(t) : false; } catch (e) { return false; } };
 
   var ORDER = ['bold', 'warm', 'clever'];
+  var ERAS = {
+    bold: { key: '1990s', format: 'tv break', tip: 'give it a line someone could repeat after the ad break.' },
+    warm: { key: '2000s', format: 'teleshop', tip: 'show the product solving one problem in a quick demo.' },
+    clever: { key: '2010s', format: 'internet ad', tip: 'give someone a specific friend to tag.' }
+  };
+  function cleanYear(value) { return /^(?:199[0-9]|20[01][0-9])$/.test(String(value)) ? Number(value) : null; }
+  function eraForYear(year) { return ORDER[Math.floor((year - 1990) / 10)]; }
+  function eraProps(year, voice, props) {
+    if (!year) return props;
+    var target = eraForYear(year);
+    var data = { target_era: ERAS[target].key };
+    if (voice) {
+      data.ad_era = ERAS[voice] ? ERAS[voice].key : 'original';
+      data.era_fit = voice === 'original' ? 'unrated' : voice === target ? 'matched' : 'mismatch';
+    }
+    return Object.assign(data, props);
+  }
+  function eraVerdict(year, voice) {
+    var target = eraForYear(year);
+    var format = ERAS[target].format;
+    var read = voice === target ? 'fits a ' + format + ' in ' + year + '.' :
+      voice === 'original' ? 'your own line in ' + year + ': try it as a ' + format + '.' :
+      'feels more like a ' + ERAS[voice].key + ' ' + ERAS[voice].format + ' than a ' + year + ' ' + format + '.';
+    return read + ' ' + ERAS[target].tip + ' style check only.';
+  }
+  function prioritizeYear(ads, year) {
+    if (!year) return ads;
+    var first = eraForYear(year);
+    return ads.slice().sort(function (a, b) {
+      return Number(b.voice === first) - Number(a.voice === first);
+    });
+  }
   var TIFFIN = {
     brand: 'tiffin club',
     product: 'crunchy masala bites',
@@ -141,7 +173,8 @@
       b: clean(d.b, 24), p: clean(d.p, 30), u: clean(d.u, 30),
       t: Array.isArray(d.t) && d.t.length === 3 ? d.t.map(function (n) { return Math.max(0, parseInt(n, 10) || 0); }) : null,
       k: k,
-      o: clean(d.o, 90)
+      o: clean(d.o, 90),
+      y: cleanYear(d.y)
     };
     if (!out.b || !out.p || !out.u || !out.t) return null;
     if (out.k !== 'own' && !(out.k >= 0 && out.k <= 2)) return null;
@@ -210,12 +243,15 @@
         if (!FIELDS.some(function (f) { return $(f).getAttribute('aria-invalid') === 'true'; })) inputError('');
         updateSample();
       });
-      // enter on the first two boxes moves on; on the last one it makes the ads
       $(id).addEventListener('keydown', function (e) {
-        if (e.key !== 'Enter' || i === FIELDS.length - 1) return;
+        if (e.key !== 'Enter') return;
         e.preventDefault();
-        $(FIELDS[i + 1]).focus();
+        $(FIELDS[i + 1] || 'in-year').focus();
       });
+    });
+    $('in-year').addEventListener('input', function () {
+      $('in-year').setAttribute('aria-invalid', 'false');
+      inputError('');
     });
     $('in-brand').maxLength = 24;
     $('in-product').maxLength = 30;
@@ -228,15 +264,21 @@
       var input = {
         brand: clean($('in-brand').value, 24),
         product: clean($('in-product').value, 30),
-        buyer: clean($('in-buyer').value, 30)
+        buyer: clean($('in-buyer').value, 30) || 'curious shoppers',
+        year: cleanYear($('in-year').value.trim())
       };
-      var fields = [['in-brand', 'brand name', input.brand], ['in-product', 'what you sell', input.product], ['in-buyer', 'who buys it', input.buyer]];
+      var fields = [['in-brand', 'brand name', input.brand], ['in-product', 'what you sell', input.product]];
       var empty = fields.filter(function (f) { return !f[2]; });
       fields.forEach(function (f) { $(f[0]).setAttribute('aria-invalid', f[2] ? 'false' : 'true'); fieldHint(f[0]); });
       if (empty.length) {
-        inputError(empty.length === 3 ? 'fill all three boxes. short is fine.'
-          : 'add ' + empty.map(function (f) { return f[1]; }).join(' and ') + '. short is fine.');
+        inputError('add ' + empty.map(function (f) { return f[1]; }).join(' and ') + '. short is fine.');
         $(empty[0][0]).focus();
+        return;
+      }
+      if ($('in-year').value.trim() && !input.year) {
+        $('in-year').setAttribute('aria-invalid', 'true');
+        inputError('pick a year from 1990 to 2019.');
+        $('in-year').focus();
         return;
       }
       if (blocked(input.brand + ' ' + input.product + ' ' + input.buyer)) {
@@ -275,7 +317,7 @@
   function startPick(input, tiffinInvite) {
     S.input = input;
     S.tiffinInvite = tiffinInvite || '';
-    S.ads = S.tiffinInvite ? TIFFIN_ADS : makeAds(input);
+    S.ads = S.tiffinInvite ? TIFFIN_ADS : prioritizeYear(makeAds(input), input.year);
     S.pick = null; S.own = ''; S.cardReady = false;
     S.seen = {};
     S.round = 1;
@@ -284,11 +326,12 @@
     $('own-ad').hidden = Boolean(S.tiffinInvite);
     $('pick-heading').textContent = S.tiffinInvite ? 'the tiffin duel' : 'ad or nah?';
     $('pick-guide').textContent = S.tiffinInvite ? 'two ads for the same masala snack. tap the one you’d run.' : 'swipe right to run it, left for nah.';
-    $('pick-brief').textContent = S.tiffinInvite ? 'tiffin club · crunchy masala bites' : input.brand + ' · ' + input.product + ' · ' + input.buyer;
+    $('pick-brief').textContent = S.tiffinInvite ? 'tiffin club · crunchy masala bites' :
+      input.brand + ' · ' + input.product + (input.year ? ' · ' + input.year : '');
     $('btn-edit-brief').textContent = S.tiffinInvite ? 'back' : 'edit';
     go('screen-pick');
     if (S.tiffinInvite) $('options').querySelector('button').focus();
-    track('ads_made', S.tiffinInvite ? tiffinProps(S.tiffinInvite) : undefined);
+    track('ads_made', S.tiffinInvite ? tiffinProps(S.tiffinInvite) : eraProps(input.year));
   }
 
   // the pick screen is a swipe stack (deck.js): right picks, left is nah
@@ -311,7 +354,7 @@
       },
       onNah: function (i) { track('ad_swiped', { dir: 'nah', voice: S.ads[i].voice, round: S.round }); },
       onMore: function () {
-        S.ads = moreAds(S.input);
+        S.ads = prioritizeYear(moreAds(S.input), S.input.year);
         S.round += 1;
         track('ads_remade', { round: S.round });
         showPickAds();
@@ -417,7 +460,7 @@
     return pageUrl() + '?v=' + pack({
       b: S.input.brand, p: S.input.product, u: S.input.buyer,
       t: tOrdered,
-      k: kPacked, o: S.own
+      k: kPacked, o: S.own, y: S.input.year || undefined
     });
   }
   // the same link marked with the channel it goes out on, so an opened link says where it came from
@@ -439,7 +482,7 @@
     }
     box.innerHTML = '';
     var v = document.createElement('p');
-    v.textContent = 'your ad era: ' + voiceName(ad.voice);
+    v.textContent = S.tiffinInvite ? 'your tiffin pick' : 'your ad era: ' + voiceName(ad.voice);
     var t = document.createElement('p');
     t.textContent = ad.text;
     box.appendChild(v);
@@ -463,7 +506,8 @@
           brand: S.input.brand, ad: ad.text,
           voiceName: S.tiffinInvite ? (ad.voice === 'warm' ? 'line a' : 'line b') : voiceName(ad.voice),
           label: S.tiffinInvite ? 'tiffin pick' : 'ad era',
-          question: S.tiffinInvite ? 'remember tiffin swaps?' : 'which one would you run?'
+          question: S.tiffinInvite ? 'remember tiffin swaps?' :
+            S.input.year ? 'would you run this in ' + S.input.year + '?' : 'which one would you run?'
         });
         drew = true;
       }
@@ -472,20 +516,23 @@
     if (canvas && !drew) canvas.hidden = true;
     showResultFallback(!drew, ad);
     var vl = $('result-voice-line');
-    if (vl) vl.textContent = S.tiffinInvite ? 'ask the friend who always wanted a bite.' : voiceLine(ad.voice);
+    if (vl) vl.textContent = S.tiffinInvite ? 'ask the friend who always wanted a bite.' :
+      S.input.year ? eraVerdict(S.input.year, ad.voice) : voiceLine(ad.voice);
     $('result-label').textContent = S.tiffinInvite ? 'your tiffin pick' : 'your ad era';
     var wa = $('btn-wa');
     wa.textContent = S.tiffinInvite ? 'challenge a friend on whatsapp' : 'share on whatsapp';
-    track('result_made', S.tiffinInvite ? tiffinProps(S.tiffinInvite, { choice: ad.voice }) : undefined);
+    track('result_made', S.tiffinInvite ? tiffinProps(S.tiffinInvite, { choice: ad.voice }) :
+      eraProps(S.input.year, ad.voice));
   }
 
   function wireShare() {
     function shareProps(channel) {
       var props = { channel: channel };
-      return S.tiffinInvite ? tiffinProps(S.tiffinInvite, props) : props;
+      return S.tiffinInvite ? tiffinProps(S.tiffinInvite, props) : eraProps(S.input.year, currentAd().voice, props);
     }
     function msgText() {
       return S.tiffinInvite ? challengeText(S.tiffinInvite) :
+        S.input.year ? 'i took ' + S.input.brand + ' back to ' + S.input.year + '. which ad would you run?' :
         'i made 3 ads for ' + S.input.brand + ', in 3 eras of advertising. which one would you run?';
     }
     function legacyCopy() {
@@ -521,7 +568,7 @@
       track('share_clicked', props);
       var actions = whatsapp.parentNode;
       msg('', actions);
-      if (S.tiffinInvite) {
+      if (S.tiffinInvite || S.input.year) {
         // WhatsApp's text link keeps the vote URL intact on the recipient's phone.
         window.shareTo('whatsapp', linkFor('wa'), msgText());
         track('share_opened', props);
@@ -564,6 +611,7 @@
     });
     $('btn-restart').addEventListener('click', function () {
       $('in-brand').value = ''; $('in-product').value = ''; $('in-buyer').value = '';
+      $('in-year').value = ''; $('in-year').setAttribute('aria-invalid', 'false');
       go('screen-input');
       $('in-brand').focus();
     });
@@ -611,7 +659,8 @@
     var ads = d.tiffinInvite ? TIFFIN_ADS :
       ORDER.map(function (v, i) { return adFromTemplate(v, d.t[i], input); });
     var box = ensureFriendBox();
-    $('friend-heading').textContent = d.tiffinInvite ? 'the tiffin duel' : 'which era would you run?';
+    $('friend-heading').textContent = d.tiffinInvite ? 'the tiffin duel' :
+      d.y ? 'which ad works in ' + d.y + '?' : 'which era would you run?';
     $('friend-brand').textContent = d.tiffinInvite ? 'a friend picked a side. tap the masala snack ad you’d run.' :
       'a friend made these for ' + d.b + ', one per era. tap the one you would run.';
     renderOptions(box, ads, d.k === 'own' ? d.o : '', Boolean(d.tiffinInvite));
@@ -625,7 +674,8 @@
     // level 3: a friend opened the link, and which channel it came from
     var qs2 = new URLSearchParams(location.search);
     F.ref = cleanRef(qs2.get('ch') || qs2.get('ref'));
-    track('friend_opened', F.tiffinInvite ? tiffinProps(F.tiffinInvite, { ref: F.ref }) : { ref: F.ref });
+    track('friend_opened', F.tiffinInvite ? tiffinProps(F.tiffinInvite, { ref: F.ref }) :
+      eraProps(F.y, F.k === 'own' ? 'original' : ORDER[F.k], { ref: F.ref }));
   }
 
   function friendVoted(vote, raw) {
@@ -657,8 +707,8 @@
     if ($('btn-own-brand')) $('btn-own-brand').hidden = false;
     if (res.scrollIntoView) res.scrollIntoView({ block: 'center', behavior: 'smooth' });
     var props = { ref: F.ref, matched: matched ? 1 : 0 };
-    if (!F.tiffinInvite || firstVote) {
-      track('friend_voted', F.tiffinInvite ? tiffinProps(F.tiffinInvite, props) : props);
+    if (firstVote || (!F.tiffinInvite && !F.y)) {
+      track('friend_voted', F.tiffinInvite ? tiffinProps(F.tiffinInvite, props) : eraProps(F.y, vote, props));
     }
   }
 
@@ -696,6 +746,7 @@
       F = null;
       try { history.replaceState({ screen: 'screen-input' }, '', pageUrl()); } catch (e) {}
       $('in-brand').value = ''; $('in-product').value = ''; $('in-buyer').value = '';
+      $('in-year').value = ''; $('in-year').setAttribute('aria-invalid', 'false');
       msg('');
       show('screen-input');
     });

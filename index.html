@@ -32,7 +32,7 @@
       <div class="intro">
         <div class="intro-copy">
           <h1 id="input-heading">what would<br>you run?</h1>
-          <p>give us a brand and get its ad as a 90s tv break, a 2000s teleshop and a 2010s internet ad. pick a favourite, ask a friend.</p>
+          <p>make three retro ads. pick a year to see what fits.</p>
         </div>
         <img class="intro-mascot" src="assets/jammie-marmalade.svg" width="108" height="148" alt="">
       </div>
@@ -54,9 +54,14 @@
           <label for="in-product" data-field="what you sell">what you sell
             <input id="in-product" type="text" maxlength="30" placeholder="e.g. cold brew chai" required enterkeyhint="next" autocapitalize="none" autocomplete="off" spellcheck="false" aria-describedby="input-error">
           </label>
-          <label for="in-buyer" data-field="who buys it">who buys it
-            <input id="in-buyer" type="text" maxlength="30" placeholder="e.g. college students" required enterkeyhint="go" autocapitalize="none" autocomplete="off" spellcheck="false" aria-describedby="input-error">
-          </label>
+          <div class="brief-extras">
+            <label for="in-buyer" data-field="who buys it"><span>who buys it <small>optional</small></span>
+              <input id="in-buyer" type="text" maxlength="30" placeholder="e.g. students" enterkeyhint="next" autocapitalize="none" autocomplete="off" spellcheck="false" aria-describedby="input-error">
+            </label>
+            <label for="in-year" data-field="year"><span>year <small>optional</small></span>
+              <input id="in-year" type="text" inputmode="numeric" maxlength="4" placeholder="1990–2019" enterkeyhint="go" autocomplete="off" aria-describedby="input-error">
+            </label>
+          </div>
         </div>
         <div class="actions">
           <button class="button button-jam" id="btn-make" type="submit">make my ads</button>

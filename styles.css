@@ -198,6 +198,19 @@ p { margin: 0; }
   min-width: 0;
 }
 
+.brief-extras {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 8px;
+}
+
+.brief-extras small {
+  display: inline;
+  color: var(--fg-2);
+  font-size: .75rem;
+  font-weight: 400;
+}
+
 label {
   position: relative;
   display: grid;
