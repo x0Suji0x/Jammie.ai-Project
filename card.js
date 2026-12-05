@@ -85,6 +85,17 @@
     }
   }
 
+  // dot colour per voice on the share card (same as the option cards)
+  const VOICE_DOTS = { bold: "--marmalade", warm: "--berry-cream", clever: "--toast", original: "--fg-4" };
+  function voiceKey(name) {
+    const entry = Object.entries(window.VOICES ?? {}).find(([, item]) => item.name === name);
+    return entry ? entry[0] : "";
+  }
+  // app.js may pass "brand voice: the warm one"; keep only the voice so it never doubles
+  function cleanVoice(name) {
+    return String(name ?? "").replace(/^\s*brand voice:\s*/i, "").trim();
+  }
+
   function drawLabel(context, { text, left, top, width, size, weight, font }) {
     context.font = `${weight} ${size}px ${font}`;
     const measured = context.measureText(text).width;
@@ -111,8 +122,6 @@
     const display = token("--font-display");
     const body = token("--font");
     const ink = token("--fg");
-    const muted = token("--fg-2");
-    const line = token("--line");
 
     context.fillStyle = token("--paper");
     context.fillRect(0, 0, width, height);
@@ -120,15 +129,35 @@
     context.textAlign = "left";
 
     context.fillStyle = ink;
-    drawLabel(context, { text: brand, left: inset, top: 100, width: usableWidth, size: 64, weight: 700, font: body });
-    context.fillStyle = muted;
+    drawLabel(context, { text: brand, left: inset, top: 96, width: usableWidth, size: 60, weight: 700, font: body });
+
+    // voice pill: dark pill, a dot in the voice colour, then the voice
     const voice = `brand voice: ${voiceName}`;
-    drawLabel(context, { text: voice, left: inset, top: 182, width: usableWidth, size: 38, weight: 400, font: body });
-    context.fillStyle = line;
-    context.fillRect(inset, 261, usableWidth, 3);
+    const pillTop = 178;
+    const pillHeight = 68;
+    context.font = `700 32px ${body}`;
+    const pillText = Math.min(context.measureText(voice).width, usableWidth - 92);
+    const pillWidth = pillText + 92;
+    context.fillStyle = ink;
+    context.beginPath();
+    context.roundRect(inset, pillTop, pillWidth, pillHeight, pillHeight / 2);
+    context.fill();
+    context.fillStyle = token(VOICE_DOTS[voiceKey(voiceName)] || "--fg-4");
+    context.beginPath();
+    context.arc(inset + 38, pillTop + pillHeight / 2, 11, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = token("--paper");
+    context.textBaseline = "middle";
+    context.fillText(voice, inset + 64, pillTop + pillHeight / 2 + 1, pillText);
+    context.textBaseline = "top";
+
+    // big quote mark, then the ad as the hero
+    context.fillStyle = token("--marmalade");
+    context.font = `700 260px ${body}`;
+    context.fillText("“", inset - 10, 262);
 
     context.fillStyle = ink;
-    drawAd(context, ad, { left: inset, width: usableWidth, top: 308, bottom: 896, font: display });
+    drawAd(context, ad, { left: inset, width: usableWidth, top: 420, bottom: 910, font: display });
 
     context.fillStyle = token("--jam-ink");
     drawLabel(context, { text: question, left: inset, top: 963, width: usableWidth, size: 72, weight: 900, font: display });
@@ -159,7 +188,8 @@
     }
   }
 
-  window.drawCard = function drawCard(canvas, { brand, ad, voiceName, question = "which one would you run?" }) {
+  window.drawCard = function drawCard(canvas, { brand, ad, voiceName: rawVoice, question = "which one would you run?" }) {
+    const voiceName = cleanVoice(rawVoice);
     const data = { brand, ad, voiceName, question };
     latest.set(canvas, data);
 
