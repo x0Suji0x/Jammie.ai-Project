@@ -255,6 +255,8 @@
     box.appendChild(t);
     box.hidden = false;
   }
+  // the card style in front of the stack (paper, ink or jam)
+  function frontCard() { return (window.activeCard && window.activeCard()) || $('card'); }
   function finishResult() {
     var ad = currentAd();
     S.link = buildLink();
@@ -319,7 +321,7 @@
       whatsapp.disabled = true;
       try {
         // card and message with the link together, where the browser can share files
-        if (await window.shareCardImage($('card'), msgText() + ' ' + S.link)) return;
+        if (await window.shareCardImage(frontCard(), msgText() + ' ' + S.link)) return;
       } catch (error) {
         if (error.name === 'AbortError') return;
       } finally {
@@ -335,9 +337,9 @@
     $('btn-save').addEventListener('click', function () {
       track('share_clicked', { channel: 'save' });
       if (window.saveCard) {
-        try { window.saveCard($('card')); return; } catch (e) {}
+        try { window.saveCard(frontCard()); return; } catch (e) {}
       }
-      var c = $('card');
+      var c = frontCard();
       if (S.cardReady && c && c.toDataURL) {
         try {
           var slug = (S.input && S.input.brand ? S.input.brand.replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '') : '') || 'pick-my-ad';

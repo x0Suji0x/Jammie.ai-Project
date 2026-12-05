@@ -115,7 +115,7 @@
     }
 
     // Keep this synchronous until share() so the browser sees the button tap.
-    var preview = document.getElementById("card-image");
+    var preview = cardImageFor(canvas);
     var dataUrl = preview && !preview.hidden ? preview.src : canvas.toDataURL("image/png");
     var prefix = "data:image/png;base64,";
     if (!dataUrl.startsWith(prefix)) return false;
@@ -129,10 +129,14 @@
     return true;
   };
 
+  // each card style has its own picture next to its canvas
+  function cardImageFor(canvas) {
+    var slide = canvas && canvas.closest ? canvas.closest(".card-slide") : null;
+    return (slide && slide.querySelector("img")) || document.getElementById("card-image");
+  }
+
   function ensureCardPreviewImg(canvas, dataUrl) {
-    var existing =
-      document.getElementById("card-image") ||
-      document.getElementById("card-preview");
+    var existing = cardImageFor(canvas) || document.getElementById("card-preview");
     if (existing) {
       existing.src = dataUrl;
       existing.alt = "ad or nah? share card — press and hold to save";
