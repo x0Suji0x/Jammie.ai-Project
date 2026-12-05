@@ -274,16 +274,10 @@
       }
     } catch (e) { drew = false; }
     S.cardReady = drew;
-    if (canvas) canvas.hidden = !drew;
+    if (canvas && !drew) canvas.hidden = true;
     showResultFallback(!drew, ad);
-    var vl = $('voice-line');
-    if (!vl) {
-      vl = document.createElement('p');
-      vl.id = 'voice-line';
-      var wa = $('btn-wa');
-      if (wa && wa.parentNode) wa.parentNode.insertBefore(vl, wa);
-    }
-    vl.textContent = voiceLine(ad.voice);
+    var vl = $('result-voice-line');
+    if (vl) vl.textContent = voiceLine(ad.voice);
     track('result_made');
   }
 
