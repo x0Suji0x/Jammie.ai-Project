@@ -28,6 +28,30 @@
   var blocked = function (t) { try { return window.isBlocked ? !!window.isBlocked(t) : false; } catch (e) { return false; } };
 
   var ORDER = ['bold', 'warm', 'clever'];
+  var TIFFIN = {
+    brand: 'tiffin club',
+    product: 'crunchy masala bites',
+    buyer: 'friends who traded snacks'
+  };
+  var TIFFIN_ADS = [
+    { voice: 'warm', t: 0, text: 'the click of a steel tiffin. the masala crunch you never shared.' },
+    { voice: 'bold', t: 0, text: 'crispy masala bites for your afternoon snack break.' }
+  ];
+  function inviteStyle(value) { return value === 'plain' ? 'plain' : 'memory'; }
+  function challengeText(invite) {
+    return invite === 'plain' ? 'which of these ads would you run?' :
+      'you always asked for one bite. which ad would you pick?';
+  }
+  function tiffinLink(pick, invite) {
+    var url = new URL(pageUrl());
+    url.searchParams.set('duel', 'tiffin');
+    url.searchParams.set('pick', pick);
+    url.searchParams.set('invite', invite);
+    return url.href;
+  }
+  function tiffinProps(invite, props) {
+    return Object.assign({ duel: 'tiffin', invite: invite }, props);
+  }
   var FALLBACK_VOICES = {
     bold: { name: 'the bold one', line: 'you say it straight and people listen.' },
     warm: { name: 'the warm one', line: 'you sell like you talk to a friend.' },
@@ -163,6 +187,10 @@
   function updateSample() {
     var box = $('sample-text');
     if (!box) return;
+    var hasInput = FIELDS.some(function (id) { return $(id).value.trim(); });
+    $('custom-sample').hidden = !hasInput;
+    $('btn-tiffin').hidden = hasInput;
+    if (!hasInput) return;
     var input = {
       brand: clean($('in-brand').value, 24) || 'chai lab',
       product: clean($('in-product').value, 30) || 'cold brew chai',
@@ -172,6 +200,9 @@
     if (ad && ad.text) box.textContent = ad.text.slice(-1) === '.' ? ad.text : ad.text + '.';
   }
   function wireInput() {
+    $('btn-tiffin').addEventListener('click', function () {
+      startPick(TIFFIN, inviteStyle(new URLSearchParams(location.search).get('invite')));
+    });
     FIELDS.forEach(function (id, i) {
       $(id).addEventListener('input', function () {
         if ($(id).value.trim()) $(id).setAttribute('aria-invalid', 'false');
@@ -241,21 +272,31 @@
   }
 
   // ---------- screen 2: pick ----------
-  function startPick(input) {
+  function startPick(input, tiffinInvite) {
     S.input = input;
-    S.ads = makeAds(input);
+    S.tiffinInvite = tiffinInvite || '';
+    S.ads = S.tiffinInvite ? TIFFIN_ADS : makeAds(input);
     S.pick = null; S.own = ''; S.cardReady = false;
     S.seen = {};
     S.round = 1;
     showPickAds();
     $('own-text').value = '';
-    $('pick-brief').textContent = input.brand + ' · ' + input.product + ' · ' + input.buyer;
+    $('own-ad').hidden = Boolean(S.tiffinInvite);
+    $('pick-heading').textContent = S.tiffinInvite ? 'the tiffin duel' : 'ad or nah?';
+    $('pick-guide').textContent = S.tiffinInvite ? 'two ads for the same masala snack. tap the one you’d run.' : 'swipe right to run it, left for nah.';
+    $('pick-brief').textContent = S.tiffinInvite ? 'tiffin club · crunchy masala bites' : input.brand + ' · ' + input.product + ' · ' + input.buyer;
+    $('btn-edit-brief').textContent = S.tiffinInvite ? 'back' : 'edit';
     go('screen-pick');
-    track('ads_made');
+    if (S.tiffinInvite) $('options').querySelector('button').focus();
+    track('ads_made', S.tiffinInvite ? tiffinProps(S.tiffinInvite) : undefined);
   }
 
   // the pick screen is a swipe stack (deck.js): right picks, left is nah
   function showPickAds(again) {
+    if (S.tiffinInvite) {
+      renderOptions($('options'), S.ads, '', true);
+      return;
+    }
     if (!again) S.ads.forEach(function (a) { (S.seen[a.voice] = S.seen[a.voice] || []).push(a.t); });
     if (!window.makeDeck) { renderOptions($('options'), S.ads, ''); return; }
     window.makeDeck($('options'), S.ads, {
@@ -301,7 +342,7 @@
   }
 
   // shared by maker and friend. extraOwn = the maker's own line (friend view only)
-  function renderOptions(box, ads, extraOwn) {
+  function renderOptions(box, ads, extraOwn, blind) {
     box.innerHTML = '';
     ads.forEach(function (ad, i) {
       var b = document.createElement('button');
@@ -310,7 +351,7 @@
       b.setAttribute('data-i', String(i));
       var tag = document.createElement('span');
       tag.className = 'opt-voice';
-      tag.textContent = voiceName(ad.voice);
+      tag.textContent = blind ? 'line ' + 'ab'[i] : voiceName(ad.voice);
       var txt = document.createElement('span');
       txt.className = 'opt-text';
       txt.textContent = ad.text;
@@ -360,6 +401,7 @@
     return S.ads[S.pick];
   }
   function buildLink() {
+    if (S.tiffinInvite) return tiffinLink(currentAd().voice, S.tiffinInvite);
     // normalize t and k by voice name in ORDER so makeAds() ordering never breaks friend links
     var byVoice = {};
     S.ads.forEach(function (a) { if (a && a.voice) byVoice[a.voice] = a.t; });
@@ -419,8 +461,9 @@
       if (window.drawCard) {
         window.drawCard(canvas, {
           brand: S.input.brand, ad: ad.text,
-          voiceName: voiceName(ad.voice),
-          question: 'which one would you run?'
+          voiceName: S.tiffinInvite ? (ad.voice === 'warm' ? 'line a' : 'line b') : voiceName(ad.voice),
+          label: S.tiffinInvite ? 'tiffin pick' : 'ad era',
+          question: S.tiffinInvite ? 'remember tiffin swaps?' : 'which one would you run?'
         });
         drew = true;
       }
@@ -429,12 +472,22 @@
     if (canvas && !drew) canvas.hidden = true;
     showResultFallback(!drew, ad);
     var vl = $('result-voice-line');
-    if (vl) vl.textContent = voiceLine(ad.voice);
-    track('result_made');
+    if (vl) vl.textContent = S.tiffinInvite ? 'ask the friend who always wanted a bite.' : voiceLine(ad.voice);
+    $('result-label').textContent = S.tiffinInvite ? 'your tiffin pick' : 'your ad era';
+    var wa = $('btn-wa');
+    wa.textContent = S.tiffinInvite ? 'challenge a friend on whatsapp' : 'share on whatsapp';
+    track('result_made', S.tiffinInvite ? tiffinProps(S.tiffinInvite, { choice: ad.voice }) : undefined);
   }
 
   function wireShare() {
-    function msgText() { return 'i made 3 ads for ' + S.input.brand + ', in 3 eras of advertising. which one would you run?'; }
+    function shareProps(channel) {
+      var props = { channel: channel };
+      return S.tiffinInvite ? tiffinProps(S.tiffinInvite, props) : props;
+    }
+    function msgText() {
+      return S.tiffinInvite ? challengeText(S.tiffinInvite) :
+        'i made 3 ads for ' + S.input.brand + ', in 3 eras of advertising. which one would you run?';
+    }
     function legacyCopy() {
       var lb = $('link-box');
       if (lb && lb.select) lb.select();
@@ -454,7 +507,7 @@
     function share(channel) {
       // level 1: they tapped. linkedin gives no answer once the page opens, so we also
       // count that it opened; a friend opening the ref=li link is the real proof
-      track('share_clicked', { channel: channel });
+      track('share_clicked', shareProps(channel));
       var link = linkFor('li');
       if (window.shareTo) { try { window.shareTo(channel, link, msgText()); track('share_opened', { channel: channel }); return; } catch (e) {} }
       // fallback so the buttons never go dead
@@ -464,9 +517,16 @@
     }
     var whatsapp = $('btn-wa');
     whatsapp.addEventListener('click', async function () {
-      track('share_clicked', { channel: 'whatsapp' });
+      var props = shareProps('whatsapp');
+      track('share_clicked', props);
       var actions = whatsapp.parentNode;
       msg('', actions);
+      if (S.tiffinInvite) {
+        // WhatsApp's text link keeps the vote URL intact on the recipient's phone.
+        window.shareTo('whatsapp', linkFor('wa'), msgText());
+        track('share_opened', props);
+        return;
+      }
       if (!S.cardReady) {
         msg('card image is not ready yet.', actions);
         return;
@@ -493,7 +553,7 @@
     });
     $('btn-li').addEventListener('click', function () { share('linkedin'); });
     $('btn-copy').addEventListener('click', function () {
-      track('share_clicked', { channel: 'copy' });
+      track('share_clicked', shareProps('copy'));
       var done = window.shareTo ? window.shareTo('copy', S.link, msgText()) : false;
       Promise.resolve(done).then(function (ok) {
         if (ok) { track('share_done', { channel: 'copy', how: 'clipboard' }); return; }
@@ -508,7 +568,7 @@
       $('in-brand').focus();
     });
     $('btn-save').addEventListener('click', function () {
-      track('share_clicked', { channel: 'save' });
+      track('share_clicked', shareProps('save'));
       if (window.saveCard) {
         try { if (window.saveCard(frontCard()) !== false) track('share_done', { channel: 'save', how: 'download' }); return; } catch (e) {}
       }
@@ -544,25 +604,32 @@
   function startFriend(d) {
     F = d;
     var screen = $('screen-friend');
+    screen.classList.toggle('tiffin-friend', Boolean(d.tiffinInvite));
+    $('btn-vote-back').classList.toggle('button-jam', !d.tiffinInvite);
+    $('btn-vote-back').classList.toggle('button-outline', Boolean(d.tiffinInvite));
     var input = { brand: d.b, product: d.p, buyer: d.u };
-    var ads = ORDER.map(function (v, i) { return adFromTemplate(v, d.t[i], input); });
+    var ads = d.tiffinInvite ? TIFFIN_ADS :
+      ORDER.map(function (v, i) { return adFromTemplate(v, d.t[i], input); });
     var box = ensureFriendBox();
-    $('friend-brand').textContent = 'a friend made these for ' + d.b + ', one per era. tap the one you would run.';
-    renderOptions(box, ads, d.k === 'own' ? d.o : '');
+    $('friend-heading').textContent = d.tiffinInvite ? 'the tiffin duel' : 'which era would you run?';
+    $('friend-brand').textContent = d.tiffinInvite ? 'a friend picked a side. tap the masala snack ad you’d run.' :
+      'a friend made these for ' + d.b + ', one per era. tap the one you would run.';
+    renderOptions(box, ads, d.k === 'own' ? d.o : '', Boolean(d.tiffinInvite));
     F.ads = ads;
     var res = $('friend-result');
     if (res) res.textContent = '';
     if ($('btn-vote-back')) $('btn-vote-back').hidden = true;
+    $('btn-pass-duel').hidden = true;
     if ($('btn-own-brand')) $('btn-own-brand').hidden = true;
     show('screen-friend');
     // level 3: a friend opened the link, and which channel it came from
     var qs2 = new URLSearchParams(location.search);
     F.ref = cleanRef(qs2.get('ch') || qs2.get('ref'));
-    track('friend_opened', { ref: F.ref });
+    track('friend_opened', F.tiffinInvite ? tiffinProps(F.tiffinInvite, { ref: F.ref }) : { ref: F.ref });
   }
 
   function friendVoted(vote, raw) {
-    var makerVoice = (F.k === 'own') ? 'original' : ORDER[F.k];
+    var makerVoice = F.tiffinInvite ? F.makerVoice : (F.k === 'own') ? 'original' : ORDER[F.k];
     var matched = vote === makerVoice;
     // the payoff goes right above the buttons, where the friend is looking
     var res = $('friend-result');
@@ -575,18 +642,24 @@
     }
     if (actions && actions.parentNode === screen) screen.insertBefore(res, actions);
     else if (res.parentNode !== screen) screen.appendChild(res);
-    res.textContent = matched
+    res.textContent = F.tiffinInvite ? (matched ? 'same pick. you two still get each other.' :
+      'different picks. time to settle this in the chat.') : matched
       ? 'you both picked ' + voiceName(vote) + '.'
       : 'you went with ' + voiceName(vote) + '. they picked ' + voiceName(makerVoice) + '.';
     res.classList.toggle('is-match', matched);
+    var firstVote = !F.vote;
     F.vote = vote;
     Array.prototype.forEach.call(document.querySelectorAll('#friend-options .opt'), function (b) {
       b.classList.toggle('picked', b.getAttribute('data-i') === raw);
     });
     if ($('btn-vote-back')) $('btn-vote-back').hidden = false;
+    $('btn-pass-duel').hidden = !F.tiffinInvite;
     if ($('btn-own-brand')) $('btn-own-brand').hidden = false;
     if (res.scrollIntoView) res.scrollIntoView({ block: 'center', behavior: 'smooth' });
-    track('friend_voted', { ref: F.ref, matched: matched ? 1 : 0 });
+    var props = { ref: F.ref, matched: matched ? 1 : 0 };
+    if (!F.tiffinInvite || firstVote) {
+      track('friend_voted', F.tiffinInvite ? tiffinProps(F.tiffinInvite, props) : props);
+    }
   }
 
   function wireFriend() {
@@ -602,12 +675,21 @@
     $('btn-vote-back').addEventListener('click', function () {
       if (!F || !F.vote) return;
       var picked = F.vote === 'original' ? F.o : ((F.ads.filter(function (a) { return a && a.voice === F.vote; })[0] || {}).text || '');
-      var text = "i'd run " + voiceName(F.vote) + ' for ' + F.b + (picked ? ': "' + picked.replace(/[.\s]+$/, '') + '"' : '');
+      var voteLabel = F.tiffinInvite ? (F.vote === 'warm' ? 'line a' : 'line b') : voiceName(F.vote);
+      var text = "i'd run " + voteLabel + ' for ' + F.b + (picked ? ': "' + picked.replace(/[.\s]+$/, '') + '"' : '');
       var back = location.href.split('#')[0].replace(/[?&](ref|ch|test)=[^&]*/g, '');
       back += '&ch=vote' + (TEST ? '&test=1' : '') + '&ref=share';
       track('vote_sent', { voice: F.vote });
       if (window.shareTo) { try { window.shareTo('whatsapp', back, text); return; } catch (e) {} }
       window.open('https://wa.me/?text=' + encodeURIComponent(text + ' ' + back), '_blank', 'noopener,noreferrer');
+    });
+    $('btn-pass-duel').addEventListener('click', function () {
+      if (!F || !F.vote || !F.tiffinInvite) return;
+      var link = tiffinLink(F.vote, F.tiffinInvite) + '&ch=wa' + (TEST ? '&test=1' : '') + '&ref=share';
+      var props = tiffinProps(F.tiffinInvite, { channel: 'whatsapp', stage: 'friend' });
+      track('share_clicked', props);
+      window.shareTo('whatsapp', link, challengeText(F.tiffinInvite));
+      track('share_opened', props);
     });
     $('btn-own-brand').addEventListener('click', function () {
       track('loop_started', { ref: F ? F.ref : 'other' });
@@ -653,7 +735,20 @@
       else show('screen-input');
     });
 
-    var v = new URLSearchParams(location.search).get('v');
+    var params = new URLSearchParams(location.search);
+    if (params.get('duel') === 'tiffin') {
+      var invite = inviteStyle(params.get('invite'));
+      var pickedVoice = params.get('pick');
+      if (TIFFIN_ADS.some(function (ad) { return ad.voice === pickedVoice; })) {
+        startFriend({ b: TIFFIN.brand, p: TIFFIN.product, u: TIFFIN.buyer, makerVoice: pickedVoice, tiffinInvite: invite });
+        history.replaceState({ screen: 'screen-friend' }, '', location.href);
+      } else {
+        history.replaceState({ screen: 'screen-input' }, '', location.href);
+        startPick(TIFFIN, invite);
+      }
+      return;
+    }
+    var v = params.get('v');
     if (v) {
       var d = validate(unpack(v));
       if (d) { startFriend(d); history.replaceState({ screen: 'screen-friend' }, '', location.href); return; }

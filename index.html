@@ -36,7 +36,12 @@
         </div>
         <img class="intro-mascot" src="assets/jammie-marmalade.svg" width="108" height="148" alt="">
       </div>
-      <figure class="sample-ad" aria-label="example ad">
+      <button class="tiffin-sample" id="btn-tiffin" type="button">
+        <span>remember tiffin swaps?</span>
+        <small>pick a line, then ask the friend who always wanted a bite.</small>
+        <strong>try the tiffin duel</strong>
+      </button>
+      <figure class="sample-ad" id="custom-sample" aria-label="example ad" hidden>
         <span class="sample-dot" aria-hidden="true"></span>
         <p class="sample-text" id="sample-text">cold brew chai from chai lab, made with care for college students.</p>
       </figure>
@@ -64,11 +69,11 @@
     <section class="screen" id="screen-pick" aria-labelledby="pick-heading" hidden>
       <div class="screen-heading">
         <h2 id="pick-heading">ad or nah?</h2>
-        <p>swipe right to run it, left for nah.</p>
+        <p id="pick-guide">swipe right to run it, left for nah.</p>
         <p class="brief-line"><span id="pick-brief"></span> <button class="link-button" id="btn-edit-brief" type="button">edit</button></p>
       </div>
       <div class="options" id="options"></div>
-      <div class="own-ad">
+      <div class="own-ad" id="own-ad">
         <label for="own-text">write my own
           <input id="own-text" type="text" maxlength="90" placeholder="your ad in one line">
         </label>
@@ -79,7 +84,7 @@
 
     <section class="screen result" id="screen-result" aria-labelledby="result-heading" hidden>
       <div class="screen-heading">
-        <p>your ad era</p>
+        <p id="result-label">your ad era</p>
         <h2 id="result-heading">your pick.</h2>
         <p class="status" id="result-voice-line"></p>
       </div>
@@ -115,6 +120,7 @@
       <div class="options" id="friend-options"></div>
       <p class="status" id="friend-feedback" role="status"></p>
       <div class="actions">
+        <button class="button button-jam" id="btn-pass-duel" type="button" hidden>ask another friend</button>
         <button class="button button-jam" id="btn-vote-back" type="button" hidden>send my vote</button>
         <button class="button button-outline" id="btn-own-brand" type="button">make ads for my own brand</button>
       </div>

@@ -115,7 +115,7 @@
   };
   const STYLE_ORDER = ["paper", "ink", "jam"];
 
-  function render(canvas, { brand, ad, voiceName, question }, themeName = "paper") {
+  function render(canvas, { brand, ad, voiceName, label, question }, themeName = "paper") {
     const theme = THEMES[themeName] || THEMES.paper;
     const context = canvas.getContext("2d");
     if (!context) return;
@@ -143,7 +143,7 @@
     drawLabel(context, { text: brand, left: inset, top: 96, width: usableWidth, size: 60, weight: 700, font: body });
 
     // voice pill: dark pill, a dot in the voice colour, then the voice
-    const voice = `ad era: ${voiceName}`;
+    const voice = `${label}: ${voiceName}`;
     const pillTop = 178;
     const pillHeight = 68;
     context.font = `700 32px ${body}`;
@@ -205,9 +205,9 @@
     }
   }
 
-  window.drawCard = function drawCard(canvas, { brand, ad, voiceName: rawVoice, question = "which one would you run?" }) {
+  window.drawCard = function drawCard(canvas, { brand, ad, voiceName: rawVoice, label = "ad era", question = "which one would you run?" }) {
     const voiceName = cleanVoice(rawVoice);
-    const data = { brand, ad, voiceName, question };
+    const data = { brand, ad, voiceName, label, question };
     latest.set(canvas, data);
 
     if (canvas.id === "card") {
