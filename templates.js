@@ -11,25 +11,34 @@
   // the joke is the era's ad habits, never a real brand, jingle or person.
   var TEMPLATES = {
     bold: [
-      "{brand}, {brand}! everyone's favourite {product}. now in a new pack.",
-      "this programme is brought to you by {brand} {product}.",
-      "ask for {product} by name. ask for {brand}. *conditions apply",
-      "{brand} {product}. trusted by {buyer} since forever.",
-      "{brand} {product}. ghar ghar ki pasand. at all leading stores."
+      "new on your screen: {brand} {product}. a little line that sticks.",
+      "hear the tune? that's {brand} {product}, back for another ad break.",
+      "one name to remember after the credits: {brand} {product}.",
+      "made for {buyer}, with the volume turned up: {brand} {product}.",
+      "this ad break has a star: {brand} {product}.",
+      "see {brand} {product}. say it twice. try not to hum it all day.",
+      "the whole ad break, in one line: {brand} {product}.",
+      "the little line you'll repeat on the way home: {brand} {product}."
     ],
     warm: [
-      "but wait, there's more! buy {brand} {product}, get one free!*",
-      "limited period offer! {brand} {product} for {buyer}. hurry!",
-      "call now, {buyer}! {brand} {product}. lines open 24x7.",
-      "sms {tag} now and win free {product}! t&c apply.",
-      "free! free! free! a gift with every {brand} {product}!"
+      "but wait, the demo gets better. meet {brand} {product}.",
+      "up next: {brand} {product}, in a very serious product demo.",
+      "turn the telly up. the {brand} {product} demo starts now.",
+      "one product. three steps. a very long demo: {brand} {product}.",
+      "call your friend in. it's time for the {brand} {product} demo.",
+      "zoom in. turn it over. meet {brand} {product}, up close.",
+      "the remote's in your hand. the next demo: {brand} {product}.",
+      "but wait, there's more screen time for {brand} {product}."
     ],
     clever: [
-      "skip ad in 5... {buyer} who skip {brand} regret it.",
-      "tag a friend who needs {product}. #{tag}challenge",
-      "{buyer} won't believe this one trick: {brand} {product}.",
-      "give a missed call for {brand} {product}. like and share!",
-      "{brand} {product}. link in bio. like, share, subscribe."
+      "pov: your group chat just met {brand} {product}.",
+      "tag the friend who'd make {brand} {product} their whole thing.",
+      "one unboxing, twelve opinions. {brand} {product}. your turn.",
+      "caption this: {brand} {product}. the comments are yours.",
+      "send this to the friend who'd try {brand} {product} first.",
+      "if this hit your feed, would you stop scrolling? {brand} {product}.",
+      "tap, share, debate: would your group chat keep {brand} {product}?",
+      "{brand} {product}. link in bio. your group chat has thoughts."
     ]
   };
 
@@ -75,7 +84,7 @@
     return template
       .replace(/\{brand\}/g, clean(input.brand))
       .replace(/\{product\}/g, clean(input.product))
-      .replace(/\{buyer\}/g, clean(input.buyer))
+      .replace(/\{buyer\}/g, clean(input.buyer) || "you")
       .replace(/\{tag\}/g, clean(input.brand).replace(/[^a-z0-9]/g, "") || "ad")
       .replace(/\s+/g, " ")
       .trim();
