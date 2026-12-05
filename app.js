@@ -33,6 +33,15 @@
       return { voice: v, t: 0, text: (input.brand + ', ' + input.product + ' for ' + input.buyer + ' (' + v + ' sample ' + (i + 1) + ')').toLowerCase() };
     });
   }
+  function adFromTemplate(voice, t, input) {
+    if (window.adFromTemplate) {
+      try {
+        var res = window.adFromTemplate(voice, t, input);
+        if (res && typeof res.text === 'string') return res;
+      } catch (e) {}
+    }
+    return { voice: voice, t: t, text: (input.brand + ', ' + input.product + ' for ' + input.buyer + ' (' + voice + ' sample)').toLowerCase() };
+  }
 
   var DREAM_FALLBACK = [
     { brand: 'moon mango', product: 'frozen fruit bars', buyer: 'night owls' },
@@ -328,8 +337,91 @@
     });
   }
 
-  function startFriend() {
+  // ---------- friend view ----------
+  var F = null; // validated link data
+  function ensureFriendBox() {
+    var screen = $('screen-friend');
+    var box = $('friend-options');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'friend-options';
+      var anchor = $('btn-vote-back');
+      if (anchor && anchor.parentNode === screen) screen.insertBefore(box, anchor);
+      else screen.appendChild(box);
+    }
+    return box;
+  }
+  function startFriend(d) {
+    F = d;
+    var screen = $('screen-friend');
+    var input = { brand: d.b, product: d.p, buyer: d.u };
+    var ads = ORDER.map(function (v, i) { return adFromTemplate(v, d.t[i], input); });
+    var box = ensureFriendBox();
+    var title = $('friend-title');
+    if (!title) {
+      title = document.createElement('p');
+      title.id = 'friend-title';
+      screen.insertBefore(title, box);
+    }
+    title.textContent = 'a friend made 3 ads for ' + d.b + '. which one would you run?';
+    renderOptions(box, ads, d.k === 'own' ? d.o : '');
+    F.ads = ads;
+    var res = $('friend-result');
+    if (res) res.textContent = '';
+    if ($('btn-vote-back')) $('btn-vote-back').hidden = true;
+    if ($('btn-own-brand')) $('btn-own-brand').hidden = true;
     show('screen-friend');
+    track('friend_opened');
+  }
+
+  function friendVoted(vote, raw) {
+    var makerVoice = (F.k === 'own') ? 'original' : ORDER[F.k];
+    var matched = vote === makerVoice;
+    var res = $('friend-result');
+    if (!res) {
+      res = document.createElement('p');
+      res.id = 'friend-result';
+      var screen = $('screen-friend');
+      var anchor = $('btn-vote-back');
+      if (anchor && anchor.parentNode === screen) screen.insertBefore(res, anchor);
+      else screen.appendChild(res);
+    }
+    res.textContent = 'you picked ' + voiceName(vote) + '. your friend ' +
+      (matched ? 'picked ' + voiceName(makerVoice) + ' too.' : 'went with ' + voiceName(makerVoice) + '.');
+    F.vote = vote;
+    Array.prototype.forEach.call(document.querySelectorAll('#friend-options .opt'), function (b) {
+      b.classList.toggle('picked', b.getAttribute('data-i') === raw);
+    });
+    if ($('btn-vote-back')) $('btn-vote-back').hidden = false;
+    if ($('btn-own-brand')) $('btn-own-brand').hidden = false;
+    track('friend_voted');
+  }
+
+  function wireFriend() {
+    var box = ensureFriendBox();
+    box.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('.opt') : null;
+      if (!b || !F) return;
+      var raw = b.getAttribute('data-i');
+      var vote = (raw === 'own') ? 'original' : (F.ads[parseInt(raw, 10)] || {}).voice;
+      if (!vote) return;
+      friendVoted(vote, raw);
+    });
+    $('btn-vote-back').addEventListener('click', function () {
+      if (!F || !F.vote) return;
+      var text = "i'd run " + voiceName(F.vote) + ' for ' + F.b;
+      track('share_clicked', { channel: 'whatsapp' });
+      if (window.shareTo) { try { window.shareTo('whatsapp', '', text); return; } catch (e) {} }
+      window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener,noreferrer');
+    });
+    $('btn-own-brand').addEventListener('click', function () {
+      track('loop_started');
+      F = null;
+      try { history.replaceState(null, '', pageUrl()); } catch (e) {}
+      $('in-brand').value = ''; $('in-product').value = ''; $('in-buyer').value = '';
+      msg('');
+      show('screen-input');
+    });
   }
 
   // ---------- waitlist ----------
@@ -348,7 +440,10 @@
 
   // ---------- start ----------
   function init() {
-    wireInput(); wirePick(); wireShare(); wireWaitlist();
+    wireInput(); wirePick(); wireShare(); wireFriend(); wireWaitlist();
+    // friends start hidden until they vote
+    if ($('btn-vote-back')) $('btn-vote-back').hidden = true;
+    if ($('btn-own-brand')) $('btn-own-brand').hidden = true;
 
     var v = new URLSearchParams(location.search).get('v');
     if (v) {
