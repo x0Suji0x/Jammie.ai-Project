@@ -25,8 +25,13 @@
   }
 
   function openExternal(url) {
-    var win = window.open(url, "_blank", "noopener,noreferrer");
-    if (!win) {
+    // "noopener" makes window.open return null even when the tab opened, which
+    // used to send the visitor's own tab to the share page too. Open plainly and
+    // cut the link to this page by hand.
+    var win = window.open(url, "_blank");
+    if (win) {
+      try { win.opener = null; } catch (_) {}
+    } else {
       window.location.href = url;
     }
   }
@@ -101,7 +106,10 @@
     return false;
   };
 
-  window.shareCardImage = async function shareCardImage(canvas) {
+  // Shares the card PNG with the message and link as its text, so the friend gets
+  // both in one tap. Returns false when this browser can't share files, so the
+  // caller can fall back to the plain wa.me message with the link.
+  window.shareCardImage = async function shareCardImage(canvas, text) {
     if (typeof navigator.share !== "function" || typeof navigator.canShare !== "function") {
       return false;
     }
@@ -115,7 +123,7 @@
       return byte.charCodeAt(0);
     });
     var file = new File([bytes], "ad-or-nah.png", { type: "image/png" });
-    var data = { files: [file] };
+    var data = text ? { files: [file], text: String(text) } : { files: [file] };
     if (!navigator.canShare(data)) return false;
     await navigator.share(data);
     return true;
