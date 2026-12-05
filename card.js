@@ -106,7 +106,16 @@
     context.fillText(text, left, top, width);
   }
 
-  function render(canvas, { brand, ad, voiceName, question }) {
+  // the same card in three looks; the visitor swipes to the one they like
+  const THEMES = {
+    paper: { bg: "--paper", text: "--fg", pill: "--fg", pillText: "--paper", quote: "--marmalade", question: "--jam-ink", rule: "" },
+    ink: { bg: "--fg", text: "--paper", pill: "--paper", pillText: "--fg", quote: "--marmalade", question: "--berry-cream", rule: "--fg-2" },
+    jam: { bg: "--jam", text: "--paper", pill: "--fg", pillText: "--paper", quote: "--berry-cream", question: "--fg", rule: "" },
+  };
+  const STYLE_ORDER = ["paper", "ink", "jam"];
+
+  function render(canvas, { brand, ad, voiceName, question }, themeName = "paper") {
+    const theme = THEMES[themeName] || THEMES.paper;
     const context = canvas.getContext("2d");
     if (!context) return;
 
@@ -122,13 +131,14 @@
     const display = token("--font-display");
     const body = token("--font");
     const ink = token("--fg");
+    const text = token(theme.text);
 
-    context.fillStyle = token("--paper");
+    context.fillStyle = token(theme.bg);
     context.fillRect(0, 0, width, height);
     context.textBaseline = "top";
     context.textAlign = "left";
 
-    context.fillStyle = ink;
+    context.fillStyle = text;
     drawLabel(context, { text: brand, left: inset, top: 96, width: usableWidth, size: 60, weight: 700, font: body });
 
     // voice pill: dark pill, a dot in the voice colour, then the voice
@@ -138,7 +148,7 @@
     context.font = `700 32px ${body}`;
     const pillText = Math.min(context.measureText(voice).width, usableWidth - 92);
     const pillWidth = pillText + 92;
-    context.fillStyle = ink;
+    context.fillStyle = token(theme.pill);
     context.beginPath();
     context.roundRect(inset, pillTop, pillWidth, pillHeight, pillHeight / 2);
     context.fill();
@@ -146,24 +156,28 @@
     context.beginPath();
     context.arc(inset + 38, pillTop + pillHeight / 2, 11, 0, Math.PI * 2);
     context.fill();
-    context.fillStyle = token("--paper");
+    context.fillStyle = token(theme.pillText);
     context.textBaseline = "middle";
     context.fillText(voice, inset + 64, pillTop + pillHeight / 2 + 1, pillText);
     context.textBaseline = "top";
 
     // big quote mark, then the ad as the hero
-    context.fillStyle = token("--marmalade");
+    context.fillStyle = token(theme.quote);
     context.font = `700 260px ${body}`;
     context.fillText("“", inset - 10, 262);
 
-    context.fillStyle = ink;
+    context.fillStyle = text;
     drawAd(context, ad, { left: inset, width: usableWidth, top: 420, bottom: 910, font: display });
 
-    context.fillStyle = token("--jam-ink");
+    context.fillStyle = token(theme.question);
     drawLabel(context, { text: question, left: inset, top: 963, width: usableWidth, size: 72, weight: 900, font: display });
 
     context.fillStyle = ink;
     context.fillRect(0, 1084, width, height - 1084);
+    if (theme.rule) {
+      context.fillStyle = token(theme.rule);
+      context.fillRect(0, 1084, width, 2);
+    }
     const hasBadge = badge?.complete && badge.naturalWidth > 0;
     if (hasBadge) context.drawImage(badge, inset, 1133, 96, 96);
     const bylineX = hasBadge ? inset + 120 : inset;
@@ -179,7 +193,9 @@
 
     const description = `${brand}. ${ad} ${voice}. ${question}`;
     canvas.setAttribute("aria-label", description);
-    const preview = canvas.id === "card" && document.getElementById("card-image");
+    const preview = canvas.id === "card"
+      ? document.getElementById("card-image")
+      : canvas.closest(".card-slide")?.querySelector("img");
     if (preview) {
       preview.src = canvas.toDataURL("image/png");
       preview.alt = description;
@@ -198,11 +214,240 @@
       const voice = Object.values(window.VOICES ?? {}).find(item => item.name === voiceName);
       document.getElementById("result-voice-line").textContent = voice?.line ?? "";
     }
-    render(canvas, data);
+    const drawAll = () => {
+      render(canvas, data);
+      if (canvas.id === "card") {
+        styleCanvases().forEach(([name, other]) => render(other, data, name));
+        syncCopies();
+      }
+    };
+    drawAll();
+    if (canvas.id === "card") updateStack();
 
     if (assetsReady) return ready;
     return ready.then(() => {
-      if (latest.get(canvas) === data) render(canvas, data);
+      if (latest.get(canvas) === data) drawAll();
     });
+  };
+
+  // ---- the swipeable stack of styles on the result screen ----
+  // a copy of all three cards sits on each side of the real ones. when the
+  // stack comes to rest on a copy it jumps, without moving, to the same real
+  // card, so you can keep swiping either way forever.
+  const track = document.getElementById("card-track");
+  const dots = document.getElementById("card-dots");
+  const styleName = document.getElementById("card-style-name");
+  const COUNT = STYLE_ORDER.length;
+  let front = 0;      // which style is in front (0 paper, 1 ink, 2 jam)
+  let current = COUNT; // which slide in the row is in front, copies included
+  let placed = false;
+  let touching = false;
+  let settleTimer = 0;
+
+  function slides() {
+    return track ? Array.from(track.querySelectorAll(".card-slide")) : [];
+  }
+
+  function realSlide(name) {
+    return track?.querySelector(`.card-slide[data-style="${name}"]:not([data-copy])`);
+  }
+
+  // makes the ink and jam slides next to the paper one, then the copies, once
+  function styleCanvases() {
+    if (!track) return [];
+    const made = STYLE_ORDER.slice(1).map(name => {
+      let slide = realSlide(name);
+      if (!slide) {
+        slide = document.createElement("figure");
+        slide.className = "card-slide";
+        slide.dataset.style = name;
+        const other = document.createElement("canvas");
+        other.width = 1080;
+        other.height = 1350;
+        other.setAttribute("role", "img");
+        const image = document.createElement("img");
+        image.width = 1080;
+        image.height = 1350;
+        image.alt = "";
+        image.draggable = false;
+        image.hidden = true;
+        slide.append(other, image);
+        track.append(slide);
+      }
+      return [name, slide.querySelector("canvas")];
+    });
+    if (!track.querySelector("[data-copy]")) {
+      const copy = side => STYLE_ORDER.map(name => {
+        const slide = document.createElement("figure");
+        slide.className = "card-slide";
+        slide.dataset.style = name;
+        slide.dataset.copy = side;
+        slide.setAttribute("aria-hidden", "true");
+        const image = document.createElement("img");
+        image.width = 1080;
+        image.height = 1350;
+        image.alt = "";
+        image.draggable = false;
+        slide.append(image);
+        return slide;
+      });
+      track.prepend(...copy("before"));
+      track.append(...copy("after"));
+    }
+    return made;
+  }
+
+  // copies show the same picture as their real card
+  function syncCopies() {
+    track?.querySelectorAll("[data-copy]").forEach(slide => {
+      const real = realSlide(slide.dataset.style)?.querySelector("img");
+      const image = slide.querySelector("img");
+      if (real?.src && image.src !== real.src) image.src = real.src;
+    });
+  }
+
+  function offsetFor(index) {
+    const slide = slides()[index];
+    return slide ? slide.offsetLeft - (track.clientWidth - slide.offsetWidth) / 2 : 0;
+  }
+
+  // puts the cards off centre behind the front one, so the next look peeks out
+  function updateStack() {
+    const all = slides();
+    if (!all.length || !track.clientWidth) return;
+    if (!placed && all.length > COUNT) {
+      placed = true;
+      track.scrollLeft = offsetFor(COUNT + front);
+    }
+    const centre = track.scrollLeft + track.clientWidth / 2;
+    let nearest = 0;
+    let nearestGap = Infinity;
+    all.forEach((slide, index) => {
+      const size = slide.offsetWidth || 1;
+      const d = (slide.offsetLeft + size / 2 - centre) / size;
+      const away = Math.abs(d);
+      if (away < nearestGap) { nearestGap = away; nearest = index; }
+      const near = Math.min(away, 1);
+      const far = Math.max(away - 1, 0);
+      const seen = Math.sign(d) * (near * 0.2 + far * 0.05) * size;
+      const scale = 1 - 0.12 * near - 0.04 * Math.min(far, 1);
+      slide.style.setProperty("--stack", `translateX(${seen - d * size}px) scale(${scale}) rotate(${Math.max(-1, Math.min(1, d)) * 3}deg)`);
+      slide.style.zIndex = String(100 - Math.round(away * 10));
+      slide.style.opacity = String(Math.max(0, 1 - Math.max(away - 1.2, 0) * 2));
+    });
+    setFront(nearest);
+  }
+
+  function setFront(index) {
+    const all = slides();
+    current = index;
+    front = Math.max(0, STYLE_ORDER.indexOf(all[index]?.dataset.style ?? "paper"));
+    all.forEach((slide, i) => slide.classList.toggle("is-front", i === index));
+    STYLE_ORDER.forEach((name, i) => {
+      realSlide(name)?.setAttribute("aria-hidden", i === front ? "false" : "true");
+    });
+    if (styleName) styleName.textContent = `${STYLE_ORDER[front]} · ${front + 1} of ${COUNT}`;
+    if (dots) {
+      if (dots.children.length !== COUNT) {
+        dots.replaceChildren(...STYLE_ORDER.map(() => document.createElement("span")));
+      }
+      Array.from(dots.children).forEach((dot, i) => dot.classList.toggle("on", i === front));
+    }
+  }
+
+  // once the stack is still on a copy, swap to the real card in the same spot
+  function settle() {
+    clearTimeout(settleTimer);
+    if (touching) return;
+    updateStack();
+    if (!slides()[current]?.dataset.copy) return;
+    const target = COUNT + front;
+    const snap = track.style.scrollSnapType;
+    track.style.scrollSnapType = "none";
+    track.scrollLeft += offsetFor(target) - offsetFor(current);
+    track.style.scrollSnapType = snap;
+    updateStack();
+  }
+
+  function goTo(index) {
+    if (!slides()[index]) return;
+    const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    track.scrollTo({ left: offsetFor(index), behavior: smooth ? "smooth" : "auto" });
+  }
+
+  if (track) {
+    let queued = false;
+    track.addEventListener("scroll", () => {
+      clearTimeout(settleTimer);
+      settleTimer = setTimeout(settle, 140);
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => { queued = false; updateStack(); });
+    }, { passive: true });
+    track.addEventListener("scrollend", settle);
+    track.addEventListener("touchstart", () => { touching = true; }, { passive: true });
+    const lift = () => {
+      touching = false;
+      clearTimeout(settleTimer);
+      settleTimer = setTimeout(settle, 140);
+    };
+    track.addEventListener("touchend", lift, { passive: true });
+    track.addEventListener("touchcancel", lift, { passive: true });
+    window.addEventListener("resize", () => { placed = false; updateStack(); });
+    // on a computer a mouse can't scroll the row by itself, so a mouse drag
+    // moves it by hand and then snaps to the next card in that direction
+    let mouse = null;
+    let dragged = false;
+    track.addEventListener("dragstart", event => event.preventDefault());
+    track.addEventListener("pointerdown", event => {
+      if (event.pointerType !== "mouse" || event.button !== 0) return;
+      mouse = { x: event.clientX, left: track.scrollLeft, from: current, id: event.pointerId };
+      dragged = false;
+      touching = true;
+    });
+    track.addEventListener("pointermove", event => {
+      if (!mouse || event.pointerId !== mouse.id) return;
+      const dx = event.clientX - mouse.x;
+      if (!dragged && Math.abs(dx) < 6) return;
+      if (!dragged) {
+        dragged = true;
+        track.classList.add("is-dragging");
+        try { track.setPointerCapture(event.pointerId); } catch (_) {}
+      }
+      track.scrollLeft = mouse.left - dx;
+    });
+    const drop = event => {
+      if (!mouse || event.pointerId !== mouse.id) return;
+      const dx = event.clientX - mouse.x;
+      const from = mouse.from;
+      mouse = null;
+      touching = false;
+      if (!dragged) return;
+      track.classList.remove("is-dragging");
+      const size = slides()[from]?.offsetWidth || 1;
+      const step = Math.abs(dx) > size * 0.15 ? (dx < 0 ? 1 : -1) * Math.max(1, Math.round(Math.abs(dx) / size)) : 0;
+      goTo(from + step);
+    };
+    track.addEventListener("pointerup", drop);
+    track.addEventListener("pointercancel", drop);
+
+    // tapping a card that peeks out brings it to the front
+    track.addEventListener("click", event => {
+      if (dragged) { dragged = false; return; } // the end of a drag is not a tap
+      const index = slides().indexOf(event.target.closest(".card-slide"));
+      if (index >= 0 && index !== current) goTo(index);
+    });
+    track.addEventListener("keydown", event => {
+      if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+      event.preventDefault();
+      goTo(current + (event.key === "ArrowRight" ? 1 : -1));
+    });
+    // the result screen starts hidden, so lay the stack out once it shows
+    new ResizeObserver(() => { placed = false; updateStack(); }).observe(track);
+  }
+
+  // the canvas of the card in front: save and share use this one
+  window.activeCard = function activeCard() {
+    return realSlide(STYLE_ORDER[front])?.querySelector("canvas") ?? document.getElementById("card");
   };
 })();

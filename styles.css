@@ -252,24 +252,89 @@ input:hover, input:focus { border-color: var(--fg-3); }
 .app:has(.result:not([hidden])) { padding-top: 12px; }
 
 .card-preview {
+  --card-h: clamp(110px, calc(100svh - 420px), 280px);
   display: grid;
-  place-items: center;
+  gap: 6px;
+  min-width: 0;
   overflow: hidden;
 }
 
-/* once the card image is ready, show only the image (press and hold saves it) */
-.card-preview:has(> img:not([hidden])) > canvas { display: none; }
+/* a row of cards that snaps one to the middle; card.js tucks the others behind it */
+.card-track {
+  position: relative;
+  display: flex;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  padding-block: 6px;
+  border-radius: var(--r-card);
+}
 
-.card-preview > :is(canvas, img) {
+.card-track::-webkit-scrollbar { display: none; }
+@media (pointer: fine) {
+  .card-track { cursor: grab; user-select: none; -webkit-user-select: none; }
+  .card-track.is-dragging { cursor: grabbing; scroll-snap-type: none; }
+}
+.card-slide img { -webkit-user-drag: none; }
+.card-track::before, .card-track::after {
+  content: "";
+  flex: none;
+  width: calc(50% - var(--card-h) * .4);
+}
+
+.card-slide {
+  position: relative;
+  flex: none;
+  width: calc(var(--card-h) * .8);
+  margin: 0;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+  cursor: pointer;
+}
+
+.card-slide.is-front { cursor: default; }
+
+/* once the card image is ready, show only the image (press and hold saves it) */
+.card-slide:has(> img:not([hidden])) > canvas { display: none; }
+
+.card-slide > :is(canvas, img) {
   display: block;
-  width: auto;
-  height: clamp(110px, calc(100svh - 400px), 280px);
-  max-width: 100%;
+  width: 100%;
+  height: var(--card-h);
   aspect-ratio: 4 / 5;
   border-radius: var(--r-card);
   outline: 1px solid var(--line);
   outline-offset: -1px;
   background: var(--paper);
+  box-shadow: 0 6px 18px -10px rgb(30 20 18 / .45);
+  /* the slide stays put so snapping works; only its face moves into the stack */
+  transform: var(--stack, none);
+  transform-origin: center;
+}
+
+.card-style {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--fg-2);
+  font-size: .75rem;
+  line-height: 1;
+}
+
+.card-dots { display: inline-flex; gap: 4px; }
+.card-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--fg-4);
+}
+
+.card-dots span.on { width: 16px; border-radius: 3px; background: var(--fg); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .card-dots span { transition: width .2s, background-color .2s; }
 }
 
 .share-actions {
@@ -302,9 +367,7 @@ input:hover, input:focus { border-color: var(--fg-3); }
 
 @media (max-height: 600px) {
   .result { gap: 6px; }
-  .result .card-preview > :is(canvas, img) {
-    height: clamp(104px, calc(100svh - 428px), 172px);
-  }
+  .result .card-preview { --card-h: clamp(104px, calc(100svh - 448px), 172px); }
 }
 
 @media (min-width: 560px) {

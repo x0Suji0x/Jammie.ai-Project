@@ -73,8 +73,13 @@
         <p class="status" id="result-voice-line"></p>
       </div>
       <div class="card-preview">
-        <canvas id="card" width="1080" height="1350" role="img" aria-label="your ad share card"></canvas>
-        <img id="card-image" width="1080" height="1350" alt="" hidden>
+        <div class="card-track" id="card-track" tabindex="0" role="group" aria-roledescription="carousel" aria-label="card styles, swipe or use arrow keys">
+          <figure class="card-slide" data-style="paper">
+            <canvas id="card" width="1080" height="1350" role="img" aria-label="your ad share card"></canvas>
+            <img id="card-image" width="1080" height="1350" alt="" draggable="false" hidden>
+          </figure>
+        </div>
+        <p class="card-style" aria-live="polite"><span class="card-dots" id="card-dots" aria-hidden="true"></span><span id="card-style-name">paper</span></p>
       </div>
       <div class="share-actions" role="group" aria-label="share your result">
         <button class="button button-jam" id="btn-wa" type="button">share on WhatsApp</button>
