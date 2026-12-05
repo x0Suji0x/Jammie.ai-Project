@@ -157,10 +157,57 @@
     S.input = input;
     S.ads = makeAds(input);
     S.pick = null; S.own = ''; S.cardReady = false;
-    renderOptions($('options'), S.ads, '');
+    S.seen = {};
+    S.round = 1;
+    showPickAds();
     $('own-text').value = '';
     show('screen-pick');
     track('ads_made');
+  }
+
+  // the pick screen is a swipe stack (deck.js): right picks, left is nah
+  function showPickAds() {
+    S.ads.forEach(function (a) { (S.seen[a.voice] = S.seen[a.voice] || []).push(a.t); });
+    if (!window.makeDeck) { renderOptions($('options'), S.ads, ''); return; }
+    window.makeDeck($('options'), S.ads, {
+      voiceName: voiceName,
+      onPick: function (i) {
+        if (!S.ads[i]) return;
+        msg('');
+        S.pick = i; S.own = '';
+        track('ad_swiped', { dir: 'run', voice: S.ads[i].voice, round: S.round });
+        finishResult();
+      },
+      onNah: function (i) { track('ad_swiped', { dir: 'nah', voice: S.ads[i].voice, round: S.round }); },
+      onMore: function () {
+        S.ads = moreAds(S.input);
+        S.round += 1;
+        track('ads_remade', { round: S.round });
+        showPickAds();
+      }
+    });
+  }
+
+  // three new ads, one per voice, from templates not shown yet (repeats once all are used)
+  function moreAds(input) {
+    return ORDER.map(function (v) {
+      var seen = S.seen[v] || [];
+      var fresh = [], all = [];
+      for (var t = 0; t < 12; t++) {
+        var ad = adFromTemplate(v, t, input);
+        if (!ad || ad.t !== t) break; // past the end of this voice's list
+        if (ad.text.length > 90) continue;
+        all.push(ad);
+        if (seen.indexOf(t) < 0) fresh.push(ad);
+      }
+      if (!fresh.length) {
+        S.seen[v] = [];
+        var last = seen[seen.length - 1];
+        fresh = all.filter(function (a) { return a.t !== last; });
+        if (!fresh.length) fresh = all;
+      }
+      return fresh.length ? fresh[Math.floor(Math.random() * fresh.length)] : adFromTemplate(v, 0, input);
+    });
   }
 
   // shared by maker and friend. extraOwn = the maker's own line (friend view only)
@@ -194,6 +241,7 @@
     $('options').addEventListener('click', function (e) {
       var b = e.target.closest ? e.target.closest('.opt') : null;
       if (!b || !$('screen-pick') || $('screen-pick').hidden) return;
+      if (b.classList.contains('deck-card')) return; // the deck picks by swipe or its buttons
       var i = parseInt(b.getAttribute('data-i'), 10);
       if (!(i >= 0 && i <= 2) || !S.ads[i]) return;
       msg('');
