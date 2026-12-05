@@ -4,7 +4,7 @@
 (function () {
   // google analytics 4. paste the measurement id from analytics.google.com
   // (admin > data streams > web). nothing loads while it is the placeholder.
-  var GA_ID = "G-XXXXXXXXXX";
+  var GA_ID = "G-TCWSLD2306";
 
   if (/^G-[A-Z0-9]{6,}$/.test(GA_ID) && GA_ID !== "G-XXXXXXXXXX") {
     window.dataLayer = window.dataLayer || [];
