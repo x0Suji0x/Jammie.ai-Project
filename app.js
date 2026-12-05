@@ -380,7 +380,8 @@
   }
   // the same link marked with the channel it goes out on, so an opened link says where it came from
   function linkFor(ref) {
-    return S.base + '&ref=' + ref + (TEST ? '&test=1' : '');
+    // the kit wants every share link to end in ref=share; ch says which button it went out on
+    return S.base + '&ch=' + ref + (TEST ? '&test=1' : '') + '&ref=share';
   }
   function showResultFallback(showFallback, ad) {
     var box = $('result-fallback');
@@ -555,7 +556,8 @@
     if ($('btn-own-brand')) $('btn-own-brand').hidden = true;
     show('screen-friend');
     // level 3: a friend opened the link, and which channel it came from
-    F.ref = cleanRef(new URLSearchParams(location.search).get('ref'));
+    var qs2 = new URLSearchParams(location.search);
+    F.ref = cleanRef(qs2.get('ch') || qs2.get('ref'));
     track('friend_opened', { ref: F.ref });
   }
 
@@ -601,8 +603,8 @@
       if (!F || !F.vote) return;
       var picked = F.vote === 'original' ? F.o : ((F.ads.filter(function (a) { return a && a.voice === F.vote; })[0] || {}).text || '');
       var text = "i'd run " + voiceName(F.vote) + ' for ' + F.b + (picked ? ': "' + picked.replace(/[.\s]+$/, '') + '"' : '');
-      var back = /[?&]ref=/.test(location.href) ? location.href.replace(/([?&])ref=[^&]*/, '$1ref=vote') : location.href + '&ref=vote';
-      if (TEST && back.indexOf('test=1') < 0) back += '&test=1';
+      var back = location.href.split('#')[0].replace(/[?&](ref|ch|test)=[^&]*/g, '');
+      back += '&ch=vote' + (TEST ? '&test=1' : '') + '&ref=share';
       track('vote_sent', { voice: F.vote });
       if (window.shareTo) { try { window.shareTo('whatsapp', back, text); return; } catch (e) {} }
       window.open('https://wa.me/?text=' + encodeURIComponent(text + ' ' + back), '_blank', 'noopener,noreferrer');
