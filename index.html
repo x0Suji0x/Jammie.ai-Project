@@ -20,35 +20,42 @@
   <header class="masthead">
     <div class="masthead-inner">
       <span class="app-name">ad or nah<span>?</span></span>
-      <span class="masthead-mark">a jammie toy</span>
+      <a class="masthead-mark" id="masthead-jammie" href="https://jammie.ai/?utm_source=viralhack&amp;utm_campaign=ad-or-nah" target="_blank" rel="noopener noreferrer">a toy by jammie</a>
     </div>
   </header>
   <main class="app">
     <section class="screen" id="screen-input" aria-labelledby="input-heading">
+      <p class="notice" id="link-notice" role="status" hidden></p>
       <div class="intro">
         <div class="intro-copy">
           <h1 id="input-heading">what would<br>you run?</h1>
-          <p>give us a brand and get three ads. pick your favourite and ask a friend.</p>
+          <p>give us a brand and get three ads like this one. pick a favourite, ask a friend.</p>
         </div>
         <img class="intro-mascot" src="assets/jammie-marmalade.svg" width="108" height="148" alt="">
       </div>
+      <figure class="sample-ad" aria-label="example ad">
+        <span class="sample-dot" aria-hidden="true"></span>
+        <p class="sample-text" id="sample-text">cold brew chai from chai lab, made with care for college students.</p>
+      </figure>
 
-      <div class="brief-fields">
-        <label for="in-brand">brand name
-          <input id="in-brand" type="text" maxlength="24" placeholder="e.g. chai lab" required>
-        </label>
-        <label for="in-product">what you sell
-          <input id="in-product" type="text" maxlength="30" placeholder="e.g. cold chai" required>
-        </label>
-        <label for="in-buyer">who buys it
-          <input id="in-buyer" type="text" maxlength="30" placeholder="e.g. college students" required>
-        </label>
-      </div>
-      <p class="status" id="input-error" role="status"></p>
-      <div class="actions">
-        <button class="button button-jam" id="btn-make" type="button">make my ads</button>
-        <button class="button button-quiet" id="btn-random" type="button">no brand? make one up</button>
-      </div>
+      <form class="brief" id="brief" novalidate>
+        <div class="brief-fields">
+          <label for="in-brand" data-field="brand name">brand name
+            <input id="in-brand" type="text" maxlength="24" placeholder="e.g. chai lab" required enterkeyhint="next" autocapitalize="none" autocomplete="off" spellcheck="false" aria-describedby="input-error">
+          </label>
+          <label for="in-product" data-field="what you sell">what you sell
+            <input id="in-product" type="text" maxlength="30" placeholder="e.g. cold brew chai" required enterkeyhint="next" autocapitalize="none" autocomplete="off" spellcheck="false" aria-describedby="input-error">
+          </label>
+          <label for="in-buyer" data-field="who buys it">who buys it
+            <input id="in-buyer" type="text" maxlength="30" placeholder="e.g. college students" required enterkeyhint="go" autocapitalize="none" autocomplete="off" spellcheck="false" aria-describedby="input-error">
+          </label>
+        </div>
+        <div class="actions">
+          <button class="button button-jam" id="btn-make" type="submit">make my ads</button>
+          <p class="status" id="input-error" role="status"></p>
+          <button class="link-button" id="btn-random" type="button">no brand? make one up</button>
+        </div>
+      </form>
     </section>
 
     <section class="screen" id="screen-pick" aria-labelledby="pick-heading" hidden>

@@ -59,6 +59,7 @@
     });
     var old = $('app-msg');
     if (old) { old.textContent = ''; old.hidden = true; }
+    if (id === 'screen-input') updateSample();
     window.scrollTo(0, 0);
   }
   // moves forward to a screen and adds a history entry, so the phone's back
@@ -129,10 +130,41 @@
     var box = $('input-error');
     if (box) box.textContent = text || '';
   }
+  var FIELDS = ['in-brand', 'in-product', 'in-buyer'];
+  // small note on the label line: "add this" when empty after a try, "that's the max" at the limit
+  function fieldHint(id) {
+    var input = $(id);
+    var label = input.closest('label');
+    var hint = '';
+    if (input.getAttribute('aria-invalid') === 'true') hint = 'add this';
+    else if (input.maxLength > 0 && input.value.length >= input.maxLength) hint = "that's the max";
+    if (hint) label.setAttribute('data-hint', hint); else label.removeAttribute('data-hint');
+  }
+  // the example ad in the intro fills in with whatever they type
+  function updateSample() {
+    var box = $('sample-text');
+    if (!box) return;
+    var input = {
+      brand: clean($('in-brand').value, 24) || 'chai lab',
+      product: clean($('in-product').value, 30) || 'cold brew chai',
+      buyer: clean($('in-buyer').value, 30) || 'college students'
+    };
+    var ad = adFromTemplate('warm', 2, input);
+    if (ad && ad.text) box.textContent = ad.text.slice(-1) === '.' ? ad.text : ad.text + '.';
+  }
   function wireInput() {
-    ['in-brand', 'in-product', 'in-buyer'].forEach(function (id) {
+    FIELDS.forEach(function (id, i) {
       $(id).addEventListener('input', function () {
         if ($(id).value.trim()) $(id).setAttribute('aria-invalid', 'false');
+        fieldHint(id);
+        if (!FIELDS.some(function (f) { return $(f).getAttribute('aria-invalid') === 'true'; })) inputError('');
+        updateSample();
+      });
+      // enter on the first two boxes moves on; on the last one it makes the ads
+      $(id).addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' || i === FIELDS.length - 1) return;
+        e.preventDefault();
+        $(FIELDS[i + 1]).focus();
       });
     });
     $('in-brand').maxLength = 24;
@@ -140,7 +172,9 @@
     $('in-buyer').maxLength = 30;
     $('own-text').maxLength = 90;
 
-    $('btn-make').addEventListener('click', function () {
+    $('brief').addEventListener('submit', function (e) {
+      e.preventDefault();
+      if ($('link-notice')) $('link-notice').hidden = true;
       var input = {
         brand: clean($('in-brand').value, 24),
         product: clean($('in-product').value, 30),
@@ -148,9 +182,10 @@
       };
       var fields = [['in-brand', 'brand name', input.brand], ['in-product', 'what you sell', input.product], ['in-buyer', 'who buys it', input.buyer]];
       var empty = fields.filter(function (f) { return !f[2]; });
-      fields.forEach(function (f) { $(f[0]).setAttribute('aria-invalid', f[2] ? 'false' : 'true'); });
+      fields.forEach(function (f) { $(f[0]).setAttribute('aria-invalid', f[2] ? 'false' : 'true'); fieldHint(f[0]); });
       if (empty.length) {
-        inputError('add ' + empty.map(function (f) { return f[1]; }).join(' and ') + '. short is fine.');
+        inputError(empty.length === 3 ? 'fill all three boxes. short is fine.'
+          : 'add ' + empty.map(function (f) { return f[1]; }).join(' and ') + '. short is fine.');
         $(empty[0][0]).focus();
         return;
       }
@@ -167,9 +202,21 @@
         e.preventDefault();
         var list = (window.DREAM_BRANDS && window.DREAM_BRANDS.length) ? window.DREAM_BRANDS : DREAM_FALLBACK;
         var d = list[Math.floor(Math.random() * list.length)];
-        $('in-brand').value = d.brand; $('in-product').value = d.product; $('in-buyer').value = d.buyer;
-        ['in-brand', 'in-product', 'in-buyer'].forEach(function (id) { $(id).setAttribute('aria-invalid', 'false'); });
+        // only fill the empty boxes, never what they already typed
+        var made = { 'in-brand': d.brand, 'in-product': d.product, 'in-buyer': d.buyer };
+        var filled = FIELDS.filter(function (id) { return !$(id).value.trim(); });
+        if (!filled.length) { inputError('all three are filled. tap make my ads.'); return; }
+        filled.forEach(function (id) {
+          $(id).value = made[id];
+          $(id).setAttribute('aria-invalid', 'false');
+          fieldHint(id);
+          $(id).classList.remove('just-filled');
+          void $(id).offsetWidth;
+          $(id).classList.add('just-filled');
+        });
         inputError('');
+        updateSample();
+        $('btn-make').focus();
       });
     }
   }
@@ -575,7 +622,13 @@
     if (v) {
       var d = validate(unpack(v));
       if (d) { startFriend(d); history.replaceState({ screen: 'screen-friend' }, '', location.href); return; }
-      inputError('this link got cut off, so we could not open your friend\'s ads. ask them to send it again, or make your own below.');
+      // a friend with a broken link: say so first, calmly, and clean the address
+      var notice = $('link-notice');
+      if (notice) {
+        notice.textContent = "this link got cut off, so we couldn't open your friend's ads. ask them to send it again, or make your own here.";
+        notice.hidden = false;
+      }
+      try { history.replaceState({ screen: 'screen-input' }, '', pageUrl()); } catch (e) {}
     }
     try { history.replaceState({ screen: 'screen-input' }, '', location.href); } catch (e) {}
     show('screen-input');
