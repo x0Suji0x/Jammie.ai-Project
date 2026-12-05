@@ -1,43 +1,50 @@
-// templates.js: the ad hooks, voices and dream brands for "pick my ad".
+// templates.js: the ad hooks, eras and dream brands for "ad or nah: rewind".
 // owner: sambhavi. contract: makeAds, adFromTemplate, VOICES (see round2-mvp-workflow.md).
 // every hook must read well with any brand, product and buyer.
 // buyer is written as a group of people ("college students"), product as a thing ("cold brew chai").
 (function () {
   var MAX = 90;
 
+  // ad or nah: rewind. the three voices are now three eras of ads.
+  // the keys stay bold / warm / clever so app.js, card.js and old friend links keep working:
+  //   bold = 90s tv break, warm = 2000s teleshopping, clever = 2010s internet ad.
+  // the joke is the era's ad habits, never a real brand, jingle or person.
   var TEMPLATES = {
     bold: [
-      "{buyer}, stop settling. {product} from {brand}.",
-      "{product}, done properly. {brand}, built for {buyer}.",
-      "your search for {product} ends here. {brand}.",
-      "{buyer} asked. {brand} made the {product} they wanted."
+      "{brand}, {brand}! everyone's favourite {product}. now in a new pack.",
+      "this programme is brought to you by {brand} {product}.",
+      "ask for {product} by name. ask for {brand}. *conditions apply",
+      "{brand} {product}. trusted by {buyer} since forever.",
+      "{brand} {product}. ghar ghar ki pasand. at all leading stores."
     ],
     warm: [
-      "{buyer} deserve a little better. {brand}, {product}.",
-      "{brand}: {product} for {buyer} who notice little things.",
-      "{product} from {brand}, made with care for {buyer}.",
-      "{buyer}, we've got you. {product} by {brand}."
+      "but wait, there's more! buy {brand} {product}, get one free!*",
+      "call now, {buyer}! {brand} {product}. lines open 24x7.",
+      "limited period offer! {brand} {product} for {buyer}. hurry!",
+      "sms {tag} now and win free {product}! t&c apply.",
+      "free! free! free! a gift with every {brand} {product}!"
     ],
     clever: [
-      "{product}, but make it {buyer} approved. {brand}.",
-      "plot twist: {buyer} have a new favourite {product}. {brand}.",
-      "{brand}: the {product} your group chat will ask about.",
-      "{buyer} called, they want better {product}. {brand} picked up."
+      "skip ad in 5... {buyer} who skip {brand} regret it.",
+      "tag a friend who needs {product}. #{tag}challenge",
+      "{buyer} won't believe this one trick: {brand} {product}.",
+      "give a missed call for {brand} {product}. like and share!",
+      "{brand} {product}. link in bio. like, share, subscribe."
     ]
   };
 
   var VOICES = {
     bold: {
-      name: "the bold one",
-      line: "you say it straight and you say it first. people remember that."
+      name: "the 90s tv break",
+      line: "you'd have had a jingle on sunday tv. people would still hum it."
     },
     warm: {
-      name: "the warm one",
-      line: "you make people feel looked after before they buy anything."
+      name: "the 2000s teleshop",
+      line: "you'd sell it at 2 am with a free gift. and it would work."
     },
     clever: {
-      name: "the clever one",
-      line: "you make people smile first, then you make them curious."
+      name: "the 2010s internet ad",
+      line: "you'd go viral once, then ask everyone to tag a friend."
     },
     original: {
       name: "the original",
@@ -69,6 +76,7 @@
       .replace(/\{brand\}/g, clean(input.brand))
       .replace(/\{product\}/g, clean(input.product))
       .replace(/\{buyer\}/g, clean(input.buyer))
+      .replace(/\{tag\}/g, clean(input.brand).replace(/[^a-z0-9]/g, ""))
       .replace(/\s+/g, " ")
       .trim();
   }
@@ -96,7 +104,7 @@
     return adFromTemplate(voice, t, input);
   }
 
-  // takes {brand, product, buyer}, returns 3 ads: bold, warm, clever.
+  // takes {brand, product, buyer}, returns 3 ads: 90s (bold), 2000s (warm), 2010s (clever).
   function makeAds(input) {
     return ["bold", "warm", "clever"].map(function (voice) {
       return pickFor(voice, input);
