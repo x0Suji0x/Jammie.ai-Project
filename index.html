@@ -8,10 +8,10 @@
     // old friend links (?v= for ad votes, ?duel= for tiffin) still open the brand maker
     if (/[?&](v|duel)=/.test(location.search)) location.replace("make.html" + location.search + location.hash);
   </script>
-  <meta name="description" content="60 seconds. 5 lives. name the era of each ad, 90s to the future, and challenge a friend to beat your score.">
+  <meta name="description" content="60 seconds. 5 lives. name the era of each ad or comment, 90s to the future, and challenge a friend to beat your score.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="which ad era are you? 60 second arcade.">
-  <meta property="og:description" content="60 seconds, 5 lives. name the era of each ad and challenge a friend to beat your score.">
+  <meta property="og:description" content="60 seconds, 5 lives. name the era of each ad or comment and challenge a friend to beat your score.">
   <meta property="og:url" content="https://ad-or-nah.vercel.app/">
   <meta property="og:image" content="https://ad-or-nah.vercel.app/og-game.png">
   <meta property="og:image:width" content="1200">
@@ -50,6 +50,9 @@
     .g-name input { font: inherit; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--s2); color: var(--fg); }
     .g-challenge { background: var(--s2); border: 1px solid var(--marmalade); border-radius: 16px; padding: 14px 16px; font-weight: 700; margin: 0; }
     .g-vs { font-weight: 700; margin: 0; padding: 14px 16px; border-radius: 16px; background: var(--s2); border: 1px solid var(--line); }
+    .g-packs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .g-pack { font: inherit; font-weight: 800; padding: 14px 10px; border-radius: 14px; border: 2px solid var(--line); background: var(--s2); color: var(--fg); cursor: pointer; }
+    .g-pack[aria-pressed="true"] { border-color: var(--marmalade); background: color-mix(in srgb, var(--marmalade), transparent 82%); }
     .g-break { display: grid; gap: 6px; color: var(--fg-2); }
     @media (prefers-reduced-motion: reduce) { .g-bar > i { transition: none; } }
   </style>
@@ -64,8 +67,9 @@
   <main class="app">
     <noscript><p>this game needs javascript. turn it on and reload.</p></noscript>
     <section class="screen" id="g-start">
-      <h1>which ad <br>era?</h1>
+      <h1 id="g-h1">which ad <br>era?</h1>
       <p class="g-challenge" id="g-chal" hidden></p>
+      <div class="g-packs" role="group" aria-label="pick a game"><button class="g-pack" type="button" data-pack="ads" aria-pressed="true">which ad era</button><button class="g-pack" type="button" data-pack="comments" aria-pressed="false">which comment era</button></div>
       <p id="g-intro">60 seconds. 5 lives. ads fly past from the 90s to the future and you name the decade before they get away. every right answer in a row makes the next one worth more. we will be judgemental.</p>
       <label class="g-name" for="g-name">your name <span>(so friends see who beat them)</span>
         <input id="g-name" type="text" maxlength="16" autocomplete="off" placeholder="optional">
@@ -77,7 +81,7 @@
       <div class="g-top"><span class="g-time" id="g-time">1:00</span><span class="g-lives" id="g-lives" role="img" aria-label="5 lives"></span><span class="g-pts" id="g-pts">0</span></div>
       <div class="g-bar" aria-hidden="true"><i id="g-fill"></i></div>
       <div class="g-top g-sub"><span class="g-streak" id="g-streak"></span><span id="g-mult"></span></div>
-      <div class="g-ad"><small>which decade did this ad crawl out of?</small><p id="g-line"></p></div>
+      <div class="g-ad"><small id="g-q">which decade did this ad crawl out of?</small><p id="g-line"></p></div>
       <div class="options" id="g-opts">
         <button class="opt g-opt" type="button" data-v="bold"><span class="opt-voice">the 90s tv break</span></button>
         <button class="opt g-opt" type="button" data-v="warm"><span class="opt-voice">the 2000s teleshop</span></button>
@@ -102,7 +106,8 @@
         <button class="button button-outline" id="btn-copy" type="button">copy challenge link</button>
         <input id="link-box" class="g-sr" type="text" readonly hidden aria-label="share link">
         <p class="g-tell wide" id="g-note" role="status" aria-live="polite" style="grid-column:1/-1;min-height:0;margin:0"></p>
-        <button class="button button-outline wide" id="g-again" type="button">play again with new ads</button>
+        <button class="button button-outline wide" id="g-again" type="button">play again with new ones</button>
+        <button class="button button-outline wide" id="g-switch" type="button"></button>
       </div>
     </section>
   </main>
@@ -115,26 +120,116 @@
   <script>
   (function () {
     var TIME = 60, LIVES = 5;
-    var ERA = {
-      bold:   { name: "the 90s tv break",       kid: "a 90s kid",   tell: "one telly, the whole family, and an ad louder than the show." },
-      warm:   { name: "the 2000s teleshop",     kid: "a 2000s kid", tell: "a very long demo, then somehow there is more." },
-      clever: { name: "the 2010s internet ad",  kid: "a 2010s kid", tell: "it wants you to tag a friend. the friend did not ask." },
-      s20:    { name: "the 2020s short video ad", kid: "a 2020s kid", tell: "one second to hook you. then a story. then, surprise, a code." },
-      s30:    { name: "the 2030s assistant ad",  kid: "from the future", tell: "it sells to your assistant first, you second. (our guess. we hope.)" }
-    };
     var VOICES = ["bold", "warm", "clever", "s20", "s30"];
-    var KID_JOKE = {
-      bold: "you still hum jingles you pretend to hate.",
-      warm: "you have, at least once, nearly called the number on screen.",
-      clever: "you have tagged a friend on something for no reason.",
-      s20: "you think 'link in bio' is a love language.",
-      s30: "please send next week's lottery numbers."
+    // two packs share one game: ads and comments. same five keys, different eras and lines.
+    var PACKS = {
+      ads: {
+        word: "ad", plural: "ads", ask: "which decade did this ad crawl out of?",
+        intro: "60 seconds. 5 lives. ads fly past from the 90s to the future and you name the decade before they get away. every right answer in a row makes the next one worth more. we will be judgemental.",
+        labels: ["the 90s tv break", "the 2000s teleshop", "the 2010s internet ad", "the 2020s short video ad", "the 2030s assistant ad (the future)"],
+        era: {
+          bold:   { name: "the 90s tv break",       kid: "a 90s kid",   tell: "one telly, the whole family, and an ad louder than the show." },
+          warm:   { name: "the 2000s teleshop",     kid: "a 2000s kid", tell: "a very long demo, then somehow there is more." },
+          clever: { name: "the 2010s internet ad",  kid: "a 2010s kid", tell: "it wants you to tag a friend. the friend did not ask." },
+          s20:    { name: "the 2020s short video ad", kid: "a 2020s kid", tell: "one second to hook you. then a story. then, surprise, a code." },
+          s30:    { name: "the 2030s assistant ad",  kid: "from the future", tell: "it sells to your assistant first, you second. (our guess. we hope.)" }
+        },
+        joke: {
+          bold: "you still hum jingles you pretend to hate.",
+          warm: "you have, at least once, nearly called the number on screen.",
+          clever: "you have tagged a friend on something for no reason.",
+          s20: "you think 'link in bio' is a love language.",
+          s30: "please send next week's lottery numbers."
+        }
+      },
+      comments: {
+        word: "comment", plural: "comments", ask: "which decade did this comment crawl out of?",
+        intro: "60 seconds. 5 lives. comments fly past from the 90s to the future and you name the decade they were typed in. every right answer in a row makes the next one worth more. we will be judgemental.",
+        labels: ["the 90s guestbook", "the 2000s chatroom", "the 2010s facebook wall", "the 2020s reels comments", "the 2030s robot comments (the future)"],
+        era: {
+          bold:   { name: "the 90s guestbook",       kid: "a 90s kid",   tell: "a guestbook, a hit counter and a modem screaming in the background." },
+          warm:   { name: "the 2000s chatroom",      kid: "a 2000s kid", tell: "text speak, caps lock and a status message that says something deep." },
+          clever: { name: "the 2010s facebook wall", kid: "a 2010s kid", tell: "a like button, a tag and an oddly emotional comment about a song." },
+          s20:    { name: "the 2020s reels comments", kid: "a 2020s kid", tell: "'the way i...', 'bro really said that' and a plea for part 2." },
+          s30:    { name: "the 2030s robot comments", kid: "from the future", tell: "assistants commenting for people, in a section full of machines. (our guess.)" }
+        },
+        joke: {
+          bold: "you have proudly signed a guestbook nobody read.",
+          warm: "you have typed asl pls and meant it.",
+          clever: "you have liked a post just to be polite.",
+          s20: "you comment 'the way i...' on everything.",
+          s30: "your assistant already replied to this."
+        },
+        lines: {
+          bold: [
+            "cool page!!! you are visitor number 000023.",
+            "best viewed in netscape at 800x600.",
+            "signed your guestbook. now sign mine. please. nobody has.",
+            "under construction. come back soon. (we mean it.)",
+            "your page loaded in only 4 minutes. amazing.",
+            "added you to my webring. please add me back.",
+            "email me! i check my mail every sunday.",
+            "this site has a hit counter and i am number 7."
+          ],
+          warm: [
+            "asl pls??",
+            "brb mom needs the phone line.",
+            "scrap me back or we are not best friends anymore.",
+            "ur status says away but i can see u typing.",
+            "added u on msn. accept it. ACCEPT IT.",
+            "forward this to 10 people or ur crush will never notice u.",
+            "gr8 pic yaar!! testimonial me!!",
+            "nobody is online. i am the only one. hello??"
+          ],
+          clever: [
+            "first!",
+            "happy birthday!!! (posted at 11:59 pm, as a favour)",
+            "like if you agree. share if you really agree.",
+            "who is still watching this in 2015?",
+            "nice pic bro. tagged you in 40 others.",
+            "this is so sad. can we hit 1000 likes?",
+            "rip in the comments if you miss this.",
+            "i came here from the other video. it was worse."
+          ],
+          s20: [
+            "the way i screamed. out loud. in a lecture.",
+            "not me watching this at 3 am again.",
+            "he's literally me. can someone check on me.",
+            "ratio. also, pls make part 2.",
+            "link? asking for a friend. the friend is me.",
+            "this is so me. why am i being attacked.",
+            "bro really said that and left.",
+            "send this to the friend who does this. you know who. i am the friend."
+          ],
+          s30: [
+            "my assistant liked this before i saw it.",
+            "this comment was written by my fridge. it was hungry.",
+            "nobody here is human. i checked. i am also not.",
+            "my smart glasses laughed first. i caught up.",
+            "ratio'd by a robot vacuum. it was fair.",
+            "first! (my assistant posted it 4 seconds before the video existed)",
+            "tell your assistant to stop replying to my assistant. they are flirting.",
+            "ok i'll watch it. my assistant already summarised it. 10/10."
+          ]
+        }
+      }
     };
+    var PACK = "ads", ERA, KID_JOKE, NEW;
+    function setPack(k) {
+      PACK = PACKS[k] ? k : "ads";
+      var P = PACKS[PACK];
+      ERA = P.era; KID_JOKE = P.joke; NEW = P.lines || ADS_LINES;
+      $("g-h1").innerHTML = "which " + P.word + " <br>era?";
+      $("g-intro").textContent = P.intro;
+      $("g-q").textContent = P.ask;
+      [].forEach.call($("g-opts").children, function (el, i) { el.firstElementChild.textContent = P.labels[i]; });
+      [].forEach.call(document.querySelectorAll(".g-pack"), function (el) { el.setAttribute("aria-pressed", String(el.dataset.pack === PACK)); });
+    }
     var RIGHT = ["yes. nobody asked, but wow.", "correct. ad brain: online.", "yes. suspiciously good.", "right. you have seen things.", "yes. we are slightly scared.", "correct. your thumb knew."];
-    var WRONG = ["nope.", "close. not close, but close.", "ouch.", "bold of you to guess that.", "no. but great confidence.", "wrong. the ad forgives you.", "nope. blame the volume."];
+    var WRONG = ["nope.", "close. not close, but close.", "ouch.", "bold of you to guess that.", "no. but great confidence.", "wrong. it forgives you.", "nope. blame the volume."];
     var STREAK = { 3: "3 in a row. you've seen things.", 5: "5 in a row. unfair.", 8: "8 in a row. who hurt you.", 12: "12 in a row. we are calling someone." };
     function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
-    var NEW = {
+    var ADS_LINES = {
       bold: [
         "{brand} {product}. ask your father. he'll say yes. he always says yes.",
         "now in a new family pack! {brand} {product}. 10 percent more of the same.",
@@ -215,7 +310,7 @@
         var o = JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g, "+").replace(/_/g, "/")))));
         var seed = Math.floor(Number(o.s)), p = Math.floor(Number(o.p));
         if (!(seed > 0 && seed < 4294967296) || !(p >= 0 && p < 1e6)) return null;
-        return { seed: seed, points: p, name: cleanName(o.n) };
+        return { seed: seed, points: p, name: cleanName(o.n), pack: o.k === "comments" ? "comments" : "ads" };
       } catch (e) { return null; }
     }
     function cleanName(n) {
@@ -247,7 +342,7 @@
       bars.forEach(function (col, i) { c.fillStyle = col; c.fillRect(i * W / 7, 0, W / 7 + 1, 26); });
       c.textBaseline = "alphabetic";
       c.fillStyle = "#c9b6a3"; c.font = "700 38px " + BODY;
-      c.fillText("ad or nah  ·  which ad era?  ·  60 second arcade", X, 112);
+      c.fillText("ad or nah  ·  which " + PACKS[PACK].word + " era?  ·  60 second arcade", X, 112);
       var label = fmt(S.points), size = label.length > 5 ? 270 : 330;
       c.fillStyle = "#fff4e2"; c.font = "900 " + size + "px " + DISP;
       c.fillText(label, X - 6, 410);
@@ -274,7 +369,7 @@
       });
       if (mascot.complete && mascot.naturalWidth) c.drawImage(mascot, X, H - 150, 84, 84);
       c.fillStyle = "#fff4e2"; c.font = "800 44px " + BODY;
-      c.fillText("same ads. can you beat me?", X + 108, H - 96);
+      c.fillText("same " + PACKS[PACK].plural + ". can you beat me?", X + 108, H - 96);
       c.fillStyle = "#c9b6a3"; c.font = "600 30px " + BODY;
       c.fillText("ad-or-nah.vercel.app  ·  made with jammie", X + 108, H - 54);
     }
@@ -287,9 +382,9 @@
         $("card-image").alt = "your result card: " + fmt(S.points) + " points, " + rank(S.points) + (S.kid ? ", you are " + S.kid : "");
       });
     }
-    function shareLink() { return location.origin + location.pathname + "?c=" + enc({ s: S.seed, p: S.points, n: S.name }) + "&ref=share"; }
+    function shareLink() { return location.origin + location.pathname + "?c=" + enc({ s: S.seed, p: S.points, n: S.name, k: PACK }) + "&ref=share"; }
     function caption() {
-      return "i scored " + fmt(S.points) + " on which ad era in 60 seconds. " + (S.kid ? "apparently i am " + S.kid + " (" + S.joke + ") " : "every era fooled me. ") + "same ads for you. beat me:";
+      return "i scored " + fmt(S.points) + " on which " + PACKS[PACK].word + " era in 60 seconds. " + (S.kid ? "apparently i am " + S.kid + " (" + S.joke + ") " : "every era fooled me. ") + "same " + PACKS[PACK].plural + " for you. beat me:";
     }
 
     // ---- the game ----
@@ -307,7 +402,7 @@
       S = { seed: sd, deck: makeDeck(sd), i: 0, points: 0, streak: 0, bestMult: 1, bestStreak: 0, right: 0, answered: 0, lives: LIVES, name: myName(), vs: chal || null,
             by: { bold: [0, 0], warm: [0, 0], clever: [0, 0], s20: [0, 0], s30: [0, 0] }, locked: false, over: false, end: Date.now() + TIME * 1000 };
       try { localStorage.setItem("g-name", S.name); } catch (e) {}
-      t("game_started", { mode: "arcade", challenge: chal ? "yes" : "no" });
+      t("game_started", { mode: "arcade", pack: PACK, challenge: chal ? "yes" : "no" });
       S.tick = setInterval(clock, 100);
       round();
     }
@@ -384,7 +479,7 @@
         $("g-break").appendChild(d);
       });
       drawCard();
-      t("game_finished", { mode: "arcade", score: S.points, answered: S.answered, right: S.right, best_combo: S.bestMult, best_streak: S.bestStreak, lives_left: S.lives, kid: S.kid || "none", challenge: S.vs ? (S.points > S.vs.points ? "won" : S.points < S.vs.points ? "lost" : "tie") : "no" });
+      t("game_finished", { mode: "arcade", pack: PACK, score: S.points, answered: S.answered, right: S.right, best_combo: S.bestMult, best_streak: S.bestStreak, lives_left: S.lives, kid: S.kid || "none", challenge: S.vs ? (S.points > S.vs.points ? "won" : S.points < S.vs.points ? "lost" : "tie") : "no" });
       show("g-end");
       window.scrollTo(0, 0);
     }
@@ -393,15 +488,27 @@
     try { $("g-name").value = cleanName(localStorage.getItem("g-name")); } catch (e) {}
     var cq = new URLSearchParams(location.search).get("c");
     if (cq) CHAL = dec(cq);
+    function other() { return PACK === "ads" ? "comments" : "ads"; }
+    function switchLabel() { $("g-switch").textContent = "try which " + PACKS[other()].word + " era instead"; }
+    setPack(CHAL ? CHAL.pack : "ads"); switchLabel();
+    [].forEach.call(document.querySelectorAll(".g-pack"), function (el) {
+      el.addEventListener("click", function () { if (!CHAL) { setPack(el.dataset.pack); switchLabel(); } });
+    });
     if (CHAL) {
+      document.querySelector(".g-packs").hidden = true;
       var who0 = CHAL.name || "a friend";
-      $("g-chal").textContent = who0 + " scored " + fmt(CHAL.points) + " in 60 seconds. same ads, same clock. beat it.";
+      $("g-chal").textContent = who0 + " scored " + fmt(CHAL.points) + " in 60 seconds. same " + PACKS[CHAL.pack].plural + ", same clock. beat it.";
       $("g-chal").hidden = false;
       $("g-play").textContent = "take the challenge";
       t("challenge_opened", { their_score: CHAL.points });
     }
     $("g-play").addEventListener("click", function () { if (CHAL) start(CHAL.seed, CHAL); else start(); });
     $("g-again").addEventListener("click", function () { CHAL = null; $("g-chal").hidden = true; $("g-play").textContent = "start the clock"; start(); });
+    $("g-switch").addEventListener("click", function () {
+      CHAL = null; $("g-chal").hidden = true; document.querySelector(".g-packs").hidden = false;
+      $("g-play").textContent = "start the clock";
+      setPack(other()); switchLabel(); t("game_pack_switched", { to: PACK }); start();
+    });
     $("g-opts").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) answer(b.dataset.v); });
 
     // ---- sharing ----
