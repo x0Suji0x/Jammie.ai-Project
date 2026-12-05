@@ -232,7 +232,7 @@
       b: S.input.brand, p: S.input.product, u: S.input.buyer,
       t: tOrdered,
       k: kPacked, o: S.own
-    });
+    }) + '&ref=share';
   }
   function showResultFallback(showFallback, ad) {
     var box = $('result-fallback');
@@ -426,15 +426,20 @@
 
   // ---------- waitlist ----------
   function wireWaitlist() {
-    var w = $('waitlist');
-    if (!w) return;
-    if (window.WAITLIST) w.href = window.WAITLIST;
-    w.addEventListener('click', function (e) {
-      track('waitlist_clicked');
-      if (w.getAttribute('href') === '#') {
-        e.preventDefault();
-        msg('waitlist link is not ready yet.', w);
+    var list = document.querySelectorAll('#waitlist, .jm-badge a');
+    Array.prototype.forEach.call(list, function (w) {
+      var href = w.getAttribute('href');
+      if (window.WAITLIST && (!href || href === '#' || w.id === 'waitlist')) {
+        w.href = window.WAITLIST;
       }
+      w.addEventListener('click', function (e) {
+        track('waitlist_clicked');
+        var cur = w.getAttribute('href');
+        if (!cur || cur === '#') {
+          e.preventDefault();
+          if (w.id === 'waitlist') msg('waitlist link is not ready yet.', w);
+        }
+      });
     });
   }
 
