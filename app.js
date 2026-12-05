@@ -54,6 +54,7 @@
     var norm = String(s || '').replace(/\s+/g, ' ').trim();
     return Array.from(norm).slice(0, max).join('');
   }
+  function pageUrl() { return location.href.split('?')[0].split('#')[0]; }
 
   // ---------- state ----------
   var S = { input: null, ads: [], pick: null, own: '', link: '', cardReady: false };
@@ -167,13 +168,134 @@
     });
   }
 
+  // ---------- screen 3: result ----------
+  function currentAd() {
+    if (S.pick === 'own') return { voice: 'original', text: S.own };
+    return S.ads[S.pick];
+  }
+  function buildLink() {
+    return pageUrl();
+  }
+  function showResultFallback(showFallback, ad) {
+    var box = $('result-fallback');
+    if (!showFallback) {
+      if (box) box.hidden = true;
+      return;
+    }
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'result-fallback';
+      var card = $('card');
+      if (card && card.parentNode) card.parentNode.insertBefore(box, card.nextSibling);
+    }
+    box.innerHTML = '';
+    var v = document.createElement('p');
+    v.textContent = 'your brand voice: ' + voiceName(ad.voice);
+    var t = document.createElement('p');
+    t.textContent = ad.text;
+    box.appendChild(v);
+    box.appendChild(t);
+    box.hidden = false;
+  }
   function finishResult() {
+    var ad = currentAd();
+    S.link = buildLink();
+    $('link-box').value = S.link;
+    if ($('link-box').tagName !== 'INPUT' && $('link-box').tagName !== 'TEXTAREA') $('link-box').textContent = S.link;
     show('screen-result');
+    var canvas = $('card');
+    var drew = false;
+    try {
+      if (window.drawCard) {
+        window.drawCard(canvas, {
+          brand: S.input.brand, ad: ad.text,
+          voiceName: 'brand voice: ' + voiceName(ad.voice),
+          question: 'which one would you run?'
+        });
+        drew = true;
+      }
+    } catch (e) { drew = false; }
+    S.cardReady = drew;
+    if (canvas) canvas.hidden = !drew;
+    showResultFallback(!drew, ad);
+    var vl = $('voice-line');
+    if (!vl) {
+      vl = document.createElement('p');
+      vl.id = 'voice-line';
+      var wa = $('btn-wa');
+      if (wa && wa.parentNode) wa.parentNode.insertBefore(vl, wa);
+    }
+    vl.textContent = voiceLine(ad.voice);
+    track('result_made');
+  }
+
+  function wireShare() {
+    function msgText() { return 'i made 3 ads for ' + S.input.brand + '. which one would you run?'; }
+    function legacyCopy() {
+      var lb = $('link-box');
+      if (lb && lb.select) lb.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      msg(ok ? 'link copied.' : 'tap the link box to copy.', $('btn-copy'));
+    }
+    function copyFallback() {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(S.link).then(function () {
+          msg('link copied.', $('btn-copy'));
+        }).catch(legacyCopy);
+        return;
+      }
+      legacyCopy();
+    }
+    function share(channel) {
+      track('share_clicked', { channel: channel });
+      if (window.shareTo) { try { window.shareTo(channel, S.link, msgText()); return; } catch (e) {} }
+      // fallback so the buttons never go dead
+      var text = msgText() + ' ' + S.link;
+      if (channel === 'whatsapp') window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener,noreferrer');
+      else if (channel === 'linkedin') window.open('https://www.linkedin.com/sharing/share-offsite/?url=' + encodeURIComponent(S.link), '_blank', 'noopener,noreferrer');
+      else copyFallback();
+    }
+    $('btn-wa').addEventListener('click', function () { share('whatsapp'); });
+    $('btn-li').addEventListener('click', function () { share('linkedin'); });
+    $('btn-copy').addEventListener('click', function () { share('copy'); });
+    $('btn-save').addEventListener('click', function () {
+      track('share_clicked', { channel: 'save' });
+      if (window.saveCard) {
+        try { window.saveCard($('card')); return; } catch (e) {}
+      }
+      var c = $('card');
+      if (S.cardReady && c && c.toDataURL) {
+        try {
+          var slug = (S.input && S.input.brand ? S.input.brand.replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '') : '') || 'pick-my-ad';
+          var a = document.createElement('a');
+          a.download = slug + '.png';
+          a.href = c.toDataURL('image/png');
+          a.click();
+          return;
+        } catch (e) {}
+      }
+      msg('card image is not ready yet.', $('btn-save'));
+    });
+  }
+
+  // ---------- waitlist ----------
+  function wireWaitlist() {
+    var w = $('waitlist');
+    if (!w) return;
+    if (window.WAITLIST) w.href = window.WAITLIST;
+    w.addEventListener('click', function (e) {
+      track('waitlist_clicked');
+      if (w.getAttribute('href') === '#') {
+        e.preventDefault();
+        msg('waitlist link is not ready yet.', w);
+      }
+    });
   }
 
   // ---------- start ----------
   function init() {
-    wireInput(); wirePick();
+    wireInput(); wirePick(); wireShare(); wireWaitlist();
     show('screen-input');
   }
   init();
