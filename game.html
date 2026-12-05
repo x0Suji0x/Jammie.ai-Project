@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>which ad era? a game by jammie</title>
+  <meta name="description" content="10 ads. guess which era each one is from: 90s tv break, 2000s teleshop or 2010s internet ad. find out what kind of ad kid you are.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="which ad era are you? 10 ads, 3 eras.">
+  <meta property="og:description" content="guess the era of 10 ads and find out what kind of ad kid you are.">
+  <meta property="og:url" content="https://ad-or-nah.vercel.app/game.html">
+  <meta property="og:image" content="https://ad-or-nah.vercel.app/og-eras-2.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .g-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--fg-2); font-weight: 600; }
+    .g-streak { color: var(--marmalade); }
+    .g-bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+    .g-bar > i { display: block; height: 100%; width: 0; background: var(--jam); transition: width .25s; }
+    .g-ad { background: var(--paper); color: #1E1412; border-radius: var(--r-card); padding: 28px 24px; min-height: 190px; display: grid; align-content: center; gap: 10px; }
+    .g-ad small { font-weight: 700; opacity: .6; }
+    .g-ad p { font-family: var(--font-display); font-weight: 800; font-size: 2.3rem; line-height: 1.02; margin: 0; }
+    .g-opt { text-align: left; min-height: 0; padding-block: 16px; }
+    .g-opt .opt-voice { font-size: 1.05rem; color: var(--fg); }
+    .g-opt.right { border-color: #3fae5a; background: color-mix(in srgb, #3fae5a, transparent 82%); }
+    .g-opt.wrong { border-color: var(--jam); background: color-mix(in srgb, var(--jam), transparent 82%); }
+    .g-tell { min-height: 3.2em; color: var(--fg-2); margin: 0; }
+    .g-big { font-family: var(--font-display); font-weight: 900; font-size: 4.5rem; line-height: .9; margin: 0; }
+    .g-rank { font-family: var(--font-display); font-weight: 800; font-size: 2.2rem; line-height: 1; margin: 0; color: var(--marmalade); }
+    .g-break { display: grid; gap: 6px; color: var(--fg-2); }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <a class="app-name" href="./" style="text-decoration:none;color:inherit">ad or nah<span>?</span></a>
+      <a class="masthead-mark" href="https://jammie.ai/?utm_source=viralhack&amp;utm_campaign=ad-or-nah" target="_blank" rel="noopener noreferrer">a toy by jammie</a>
+    </div>
+  </header>
+  <main class="app">
+    <section class="screen" id="g-start">
+      <h1>which ad<br>era?</h1>
+      <p>10 ads. 3 eras. guess where each one is from, then find out what kind of ad kid you are.</p>
+      <button class="button button-jam" id="g-play" type="button">play</button>
+      <a class="button button-outline" href="./" style="text-align:center;text-decoration:none">or make your own ads</a>
+    </section>
+
+    <section class="screen" id="g-round" hidden>
+      <div class="g-top"><span id="g-count">1 of 10</span><span class="g-streak" id="g-streak"></span></div>
+      <div class="g-bar" aria-hidden="true"><i id="g-fill"></i></div>
+      <div class="g-ad"><small>which era is this ad from?</small><p id="g-line"></p></div>
+      <div class="options" id="g-opts">
+        <button class="opt g-opt" type="button" data-v="bold"><span class="opt-voice">the 90s tv break</span></button>
+        <button class="opt g-opt" type="button" data-v="warm"><span class="opt-voice">the 2000s teleshop</span></button>
+        <button class="opt g-opt" type="button" data-v="clever"><span class="opt-voice">the 2010s internet ad</span></button>
+      </div>
+      <p class="g-tell" id="g-tell" role="status" aria-live="polite"></p>
+      <button class="button button-jam" id="g-next" type="button" hidden>next</button>
+    </section>
+
+    <section class="screen" id="g-end" hidden>
+      <p class="g-big" id="g-score"></p>
+      <p class="g-rank" id="g-rank"></p>
+      <p id="g-kid"></p>
+      <div class="g-break" id="g-break"></div>
+      <button class="button button-jam" id="g-share" type="button">challenge a friend on whatsapp</button>
+      <button class="button button-outline" id="g-again" type="button">play again</button>
+      <a class="button button-outline" href="./" style="text-align:center;text-decoration:none">make ads for your brand</a>
+    </section>
+  </main>
+
+  <script src="analytics.js"></script>
+  <script src="templates.js"></script>
+  <script src="share.js"></script>
+  <script>
+  (function () {
+    var ROUNDS = 10;
+    var ERA = {
+      bold:   { name: "the 90s tv break",       kid: "a 90s kid",   tell: "tv break ads talk to the whole family, in front of one telly." },
+      warm:   { name: "the 2000s teleshop",     kid: "a 2000s kid", tell: "teleshop ads always demo the product. and then there's more." },
+      clever: { name: "the 2010s internet ad",  kid: "a 2010s kid", tell: "internet ads talk to your group chat and ask for a tag." }
+    };
+    var VOICES = ["bold", "warm", "clever"];
+    var $ = function (id) { return document.getElementById(id); };
+    var S = {};
+
+    function show(id) { ["g-start", "g-round", "g-end"].forEach(function (s) { $(s).hidden = s !== id; }); }
+    function t(name, data) { if (window.track) window.track(name, data); }
+
+    // 24 ads in the pool (8 lines x 3 eras). each play uses 10 of them, no repeats,
+    // and the answer is spread so every era shows up at least 3 times.
+    function deal() {
+      var pool = [];
+      VOICES.forEach(function (v) { for (var i = 0; i < 8; i++) pool.push({ v: v, t: i }); });
+      pool.sort(function () { return Math.random() - 0.5; });
+      var picked = [], count = { bold: 0, warm: 0, clever: 0 };
+      pool.forEach(function (p) { if (picked.length < ROUNDS && count[p.v] < 4) { picked.push(p); count[p.v]++; } });
+      pool.forEach(function (p) { if (picked.length < ROUNDS && picked.indexOf(p) < 0) picked.push(p); });
+      return picked.sort(function () { return Math.random() - 0.5; });
+    }
+
+    function start() {
+      S = { i: 0, score: 0, streak: 0, best: 0, deck: deal(), by: { bold: [0, 0], warm: [0, 0], clever: [0, 0] }, locked: false };
+      t("game_started");
+      round();
+    }
+
+    function round() {
+      var p = S.deck[S.i];
+      var b = window.randomDreamBrand();
+      S.cur = p;
+      $("g-line").textContent = window.adFromTemplate(p.v, p.t, b).text;
+      $("g-count").textContent = (S.i + 1) + " of " + ROUNDS;
+      $("g-fill").style.width = (S.i / ROUNDS * 100) + "%";
+      $("g-streak").textContent = S.streak > 1 ? S.streak + " in a row" : "";
+      $("g-tell").textContent = "";
+      $("g-next").hidden = true;
+      S.locked = false;
+      [].forEach.call($("g-opts").children, function (el) { el.className = "opt g-opt"; el.disabled = false; });
+      show("g-round");
+    }
+
+    function answer(v) {
+      if (S.locked) return;
+      S.locked = true;
+      var ok = v === S.cur.v;
+      S.by[S.cur.v][1]++;
+      if (ok) { S.score++; S.streak++; S.by[S.cur.v][0]++; S.best = Math.max(S.best, S.streak); } else { S.streak = 0; }
+      [].forEach.call($("g-opts").children, function (el) {
+        el.disabled = true;
+        if (el.dataset.v === S.cur.v) el.classList.add("right");
+        else if (el.dataset.v === v) el.classList.add("wrong");
+      });
+      $("g-tell").textContent = (ok ? "yes. " : "nope, it was " + ERA[S.cur.v].name + ". ") + ERA[S.cur.v].tell;
+      $("g-streak").textContent = S.streak > 1 ? S.streak + " in a row" : "";
+      $("g-next").textContent = S.i === ROUNDS - 1 ? "see my result" : "next";
+      $("g-next").hidden = false;
+      $("g-next").focus();
+    }
+
+    function rank(score) {
+      return score >= 9 ? "ad historian" : score >= 7 ? "sharp eyed viewer" : score >= 5 ? "casual channel flipper" : score >= 3 ? "mostly muted" : "born yesterday";
+    }
+
+    function finish() {
+      var bestEra = null, bestRate = -1;
+      VOICES.forEach(function (v) {
+        var r = S.by[v][1] ? S.by[v][0] / S.by[v][1] : 0;
+        if (r > bestRate) { bestRate = r; bestEra = v; }
+      });
+      S.kid = S.score <= 2 ? "" : ERA[bestEra].kid;
+      $("g-score").textContent = S.score + "/" + ROUNDS;
+      $("g-rank").textContent = rank(S.score);
+      $("g-kid").textContent = S.kid ? "you spot " + ERA[bestEra].name + " ads best. you are " + S.kid + "." : "no era is safe from you yet. play again?";
+      $("g-break").innerHTML = "";
+      VOICES.forEach(function (v) {
+        var d = document.createElement("div");
+        d.textContent = ERA[v].name + ": " + S.by[v][0] + " of " + S.by[v][1];
+        $("g-break").appendChild(d);
+      });
+      $("g-fill").style.width = "100%";
+      t("game_finished", { score: S.score, best_streak: S.best, kid: S.kid || "none" });
+      show("g-end");
+    }
+
+    $("g-play").addEventListener("click", start);
+    $("g-again").addEventListener("click", start);
+    $("g-next").addEventListener("click", function () { S.i++; if (S.i >= ROUNDS) finish(); else round(); });
+    $("g-opts").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) answer(b.dataset.v); });
+    $("g-share").addEventListener("click", function () {
+      var link = location.origin + location.pathname + "?ref=share";
+      var msg = "i got " + S.score + "/" + ROUNDS + " on which ad era. " + (S.kid ? "apparently i am " + S.kid + ". " : "") + "can you beat me?";
+      t("game_share_clicked", { score: S.score });
+      window.shareTo("whatsapp", link, msg);
+    });
+  })();
+  </script>
+</body>
+</html>
