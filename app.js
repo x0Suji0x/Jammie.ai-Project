@@ -8,6 +8,32 @@
   var track = function (n, d) { try { if (window.track) window.track(n, d || {}); } catch (e) {} };
   var blocked = function (t) { try { return window.isBlocked ? !!window.isBlocked(t) : false; } catch (e) { return false; } };
 
+  var ORDER = ['bold', 'warm', 'clever'];
+  var FALLBACK_VOICES = {
+    bold: { name: 'the bold one', line: 'you say it straight and people listen.' },
+    warm: { name: 'the warm one', line: 'you sell like you talk to a friend.' },
+    clever: { name: 'the clever one', line: 'you win people with a wink.' },
+    original: { name: 'the original', line: 'you wrote your own. that is rare.' }
+  };
+  function voices() { return window.VOICES || FALLBACK_VOICES; }
+  function voiceName(v) { var x = voices()[v] || FALLBACK_VOICES[v]; return x ? x.name : 'the original'; }
+  function voiceLine(v) { var x = voices()[v] || FALLBACK_VOICES[v]; return x ? x.line : ''; }
+
+  // fake makeAds until sambhavi's templates.js lands
+  function makeAds(input) {
+    if (window.makeAds) {
+      try {
+        var res = window.makeAds(input);
+        if (Array.isArray(res) && res.length === 3 && res.every(function (a) { return a && typeof a.text === 'string' && a.voice; })) {
+          return res;
+        }
+      } catch (e) {}
+    }
+    return ORDER.map(function (v, i) {
+      return { voice: v, t: 0, text: (input.brand + ', ' + input.product + ' for ' + input.buyer + ' (' + v + ' sample ' + (i + 1) + ')').toLowerCase() };
+    });
+  }
+
   var DREAM_FALLBACK = [
     { brand: 'moon mango', product: 'frozen fruit bars', buyer: 'night owls' },
     { brand: 'loop socks', product: 'odd sock pairs', buyer: 'hostel roommates' },
@@ -83,14 +109,71 @@
     }
   }
 
+  // ---------- screen 2: pick ----------
   function startPick(input) {
     S.input = input;
+    S.ads = makeAds(input);
+    S.pick = null; S.own = ''; S.cardReady = false;
+    renderOptions($('options'), S.ads, '');
+    $('own-text').value = '';
     show('screen-pick');
+    track('ads_made');
+  }
+
+  // shared by maker and friend. extraOwn = the maker's own line (friend view only)
+  function renderOptions(box, ads, extraOwn) {
+    box.innerHTML = '';
+    ads.forEach(function (ad, i) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'opt';
+      b.setAttribute('data-i', String(i));
+      var tag = document.createElement('span');
+      tag.className = 'opt-voice';
+      tag.textContent = voiceName(ad.voice);
+      var txt = document.createElement('span');
+      txt.className = 'opt-text';
+      txt.textContent = ad.text;
+      b.appendChild(tag); b.appendChild(txt);
+      box.appendChild(b);
+    });
+    if (extraOwn) {
+      var o = document.createElement('button');
+      o.type = 'button'; o.className = 'opt'; o.setAttribute('data-i', 'own');
+      var t1 = document.createElement('span'); t1.className = 'opt-voice'; t1.textContent = voiceName('original');
+      var t2 = document.createElement('span'); t2.className = 'opt-text'; t2.textContent = extraOwn;
+      o.appendChild(t1); o.appendChild(t2);
+      box.appendChild(o);
+    }
+  }
+
+  function wirePick() {
+    $('options').addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('.opt') : null;
+      if (!b || !$('screen-pick') || $('screen-pick').hidden) return;
+      var i = parseInt(b.getAttribute('data-i'), 10);
+      if (!(i >= 0 && i <= 2) || !S.ads[i]) return;
+      msg('');
+      S.pick = i; S.own = '';
+      finishResult();
+    });
+    $('btn-own').addEventListener('click', function () {
+      var t = clean($('own-text').value, 90);
+      if (!t) { msg('write a line first, or tap one above.', $('btn-own')); return; }
+      if (blocked(t)) { msg('please change a word, that one is not allowed here.', $('btn-own')); return; }
+      msg('');
+      S.pick = 'own'; S.own = t;
+      finishResult();
+    });
+  }
+
+  function finishResult() {
+    show('screen-result');
   }
 
   // ---------- start ----------
   function init() {
-    wireInput();
+    wireInput(); wirePick();
     show('screen-input');
   }
   init();
