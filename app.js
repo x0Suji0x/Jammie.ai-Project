@@ -5,7 +5,26 @@
   'use strict';
 
   // ---------- safe wrappers around other people's globals ----------
-  var track = function (n, d) { try { if (window.track) window.track(n, d || {}); } catch (e) {} };
+  // test mode: open the site once with ?test=1 and every event (and every link we make)
+  // is marked test, so our own phone tests can be left out of the real numbers
+  var TEST = false;
+  try {
+    var qs = new URLSearchParams(location.search);
+    if (qs.get('test') === '1') sessionStorage.setItem('adn_test', '1');
+    TEST = sessionStorage.getItem('adn_test') === '1' || qs.get('test') === '1';
+  } catch (e) { TEST = false; }
+  // events only ever carry what we choose (channel, voice, round), never what people type
+  var track = function (n, d) {
+    try {
+      var props = {};
+      Object.keys(d || {}).forEach(function (k) { props[k] = d[k]; });
+      if (TEST) props.test = 1;
+      if (window.track) window.track(n, props);
+    } catch (e) {}
+  };
+  // where a link was shared from: wa, li, copy, vote (old links say share)
+  var REFS = ['wa', 'li', 'copy', 'vote', 'share'];
+  function cleanRef(r) { return REFS.indexOf(r) >= 0 ? r : 'other'; }
   var blocked = function (t) { try { return window.isBlocked ? !!window.isBlocked(t) : false; } catch (e) { return false; } };
 
   var ORDER = ['bold', 'warm', 'clever'];
@@ -357,7 +376,11 @@
       b: S.input.brand, p: S.input.product, u: S.input.buyer,
       t: tOrdered,
       k: kPacked, o: S.own
-    }) + '&ref=share';
+    });
+  }
+  // the same link marked with the channel it goes out on, so an opened link says where it came from
+  function linkFor(ref) {
+    return S.base + '&ref=' + ref + (TEST ? '&test=1' : '');
   }
   function showResultFallback(showFallback, ad) {
     var box = $('result-fallback');
@@ -384,7 +407,8 @@
   function frontCard() { return (window.activeCard && window.activeCard()) || $('card'); }
   function finishResult() {
     var ad = currentAd();
-    S.link = buildLink();
+    S.base = buildLink();
+    S.link = linkFor('copy');
     $('link-box').value = S.link;
     if ($('link-box').tagName !== 'INPUT' && $('link-box').tagName !== 'TEXTAREA') $('link-box').textContent = S.link;
     go('screen-result');
@@ -427,11 +451,15 @@
       legacyCopy();
     }
     function share(channel) {
+      // level 1: they tapped. linkedin gives no answer once the page opens, so we also
+      // count that it opened; a friend opening the ref=li link is the real proof
       track('share_clicked', { channel: channel });
-      if (window.shareTo) { try { window.shareTo(channel, S.link, msgText()); return; } catch (e) {} }
+      var link = linkFor('li');
+      if (window.shareTo) { try { window.shareTo(channel, link, msgText()); track('share_opened', { channel: channel }); return; } catch (e) {} }
       // fallback so the buttons never go dead
-      if (channel === 'linkedin') window.open('https://www.linkedin.com/sharing/share-offsite/?url=' + encodeURIComponent(S.link), '_blank', 'noopener,noreferrer');
+      if (channel === 'linkedin') window.open('https://www.linkedin.com/sharing/share-offsite/?url=' + encodeURIComponent(link), '_blank', 'noopener,noreferrer');
       else copyFallback();
+      track('share_opened', { channel: channel });
     }
     var whatsapp = $('btn-wa');
     whatsapp.addEventListener('click', async function () {
@@ -446,18 +474,20 @@
       whatsapp.disabled = true;
       try {
         // card and message with the link together, where the browser can share files
-        if (await window.shareCardImage(frontCard(), msgText() + ' ' + S.link)) {
+        if (await window.shareCardImage(frontCard(), msgText() + ' ' + linkFor('wa'))) {
+          // level 2: the phone's share sheet finished
+          track('share_done', { channel: 'whatsapp', how: 'sheet' });
           msg('sent. if your friends only got the picture, tap copy link and paste it in the chat.', actions);
           return;
         }
       } catch (error) {
-        if (error.name === 'AbortError') return;
+        if (error.name === 'AbortError') { track('share_cancelled', { channel: 'whatsapp' }); return; }
       } finally {
         whatsapp.disabled = false;
       }
       // can't share files here (desktop, some in-app browsers): send the link by whatsapp
       // instead, and point to save card for the picture
-      if (window.shareTo) { try { window.shareTo('whatsapp', S.link, msgText()); } catch (e) {} }
+      if (window.shareTo) { try { window.shareTo('whatsapp', linkFor('wa'), msgText()); track('share_opened', { channel: 'whatsapp' }); } catch (e) {} }
       msg('opening whatsapp with your link. tap save card to attach the picture.', actions);
     });
     $('btn-li').addEventListener('click', function () { share('linkedin'); });
@@ -465,7 +495,7 @@
       track('share_clicked', { channel: 'copy' });
       var done = window.shareTo ? window.shareTo('copy', S.link, msgText()) : false;
       Promise.resolve(done).then(function (ok) {
-        if (ok) return;
+        if (ok) { track('share_done', { channel: 'copy', how: 'clipboard' }); return; }
         var box = $('link-box');
         if (box && box.select) box.select();
         msg('press and hold the link to copy it.', box);
@@ -479,7 +509,7 @@
     $('btn-save').addEventListener('click', function () {
       track('share_clicked', { channel: 'save' });
       if (window.saveCard) {
-        try { window.saveCard(frontCard()); return; } catch (e) {}
+        try { if (window.saveCard(frontCard()) !== false) track('share_done', { channel: 'save', how: 'download' }); return; } catch (e) {}
       }
       var c = frontCard();
       if (S.cardReady && c && c.toDataURL) {
@@ -524,7 +554,9 @@
     if ($('btn-vote-back')) $('btn-vote-back').hidden = true;
     if ($('btn-own-brand')) $('btn-own-brand').hidden = true;
     show('screen-friend');
-    track('friend_opened');
+    // level 3: a friend opened the link, and which channel it came from
+    F.ref = cleanRef(new URLSearchParams(location.search).get('ref'));
+    track('friend_opened', { ref: F.ref });
   }
 
   function friendVoted(vote, raw) {
@@ -552,7 +584,7 @@
     if ($('btn-vote-back')) $('btn-vote-back').hidden = false;
     if ($('btn-own-brand')) $('btn-own-brand').hidden = false;
     if (res.scrollIntoView) res.scrollIntoView({ block: 'center', behavior: 'smooth' });
-    track('friend_voted');
+    track('friend_voted', { ref: F.ref, matched: matched ? 1 : 0 });
   }
 
   function wireFriend() {
@@ -569,13 +601,14 @@
       if (!F || !F.vote) return;
       var picked = F.vote === 'original' ? F.o : ((F.ads.filter(function (a) { return a && a.voice === F.vote; })[0] || {}).text || '');
       var text = "i'd run " + voiceName(F.vote) + ' for ' + F.b + (picked ? ': "' + picked.replace(/[.\s]+$/, '') + '"' : '');
-      var back = location.href.replace(/([?&])ref=[^&]*/, '$1ref=vote');
+      var back = /[?&]ref=/.test(location.href) ? location.href.replace(/([?&])ref=[^&]*/, '$1ref=vote') : location.href + '&ref=vote';
+      if (TEST && back.indexOf('test=1') < 0) back += '&test=1';
       track('vote_sent', { voice: F.vote });
       if (window.shareTo) { try { window.shareTo('whatsapp', back, text); return; } catch (e) {} }
       window.open('https://wa.me/?text=' + encodeURIComponent(text + ' ' + back), '_blank', 'noopener,noreferrer');
     });
     $('btn-own-brand').addEventListener('click', function () {
-      track('loop_started');
+      track('loop_started', { ref: F ? F.ref : 'other' });
       F = null;
       try { history.replaceState({ screen: 'screen-input' }, '', pageUrl()); } catch (e) {}
       $('in-brand').value = ''; $('in-product').value = ''; $('in-buyer').value = '';
