@@ -76,7 +76,7 @@
       .replace(/\{brand\}/g, clean(input.brand))
       .replace(/\{product\}/g, clean(input.product))
       .replace(/\{buyer\}/g, clean(input.buyer))
-      .replace(/\{tag\}/g, clean(input.brand).replace(/[^a-z0-9]/g, ""))
+      .replace(/\{tag\}/g, clean(input.brand).replace(/[^a-z0-9]/g, "") || "ad")
       .replace(/\s+/g, " ")
       .trim();
   }
