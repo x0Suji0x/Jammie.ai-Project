@@ -3,162 +3,182 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ad or nah?</title>
-  <meta name="description" content="type your brand, get its ad as a 90s tv break, a 2000s teleshop and a 2010s internet ad. ask friends which one they would run.">
+  <title>which ad era? a game by jammie</title>
+  <script>
+    // old friend links (?v= for ad votes, ?duel= for tiffin) still open the brand maker
+    if (/[?&](v|duel)=/.test(location.search)) location.replace("make.html" + location.search + location.hash);
+  </script>
+  <meta name="description" content="10 ads. guess which era each one is from: 90s tv break, 2000s teleshop or 2010s internet ad. find out what kind of ad kid you are.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="your ad in 3 eras. which would you run?">
-  <meta property="og:description" content="type your brand, get its ad as a 90s tv break, a 2000s teleshop and a 2010s internet ad. ask friends which one they would run.">
+  <meta property="og:title" content="which ad era are you? 10 ads, 3 eras.">
+  <meta property="og:description" content="guess the era of 10 ads and find out what kind of ad kid you are.">
   <meta property="og:url" content="https://ad-or-nah.vercel.app/">
-  <meta property="og:image" content="https://ad-or-nah.vercel.app/og-eras-2.png">
+  <meta property="og:image" content="https://ad-or-nah.vercel.app/og-game.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="your ad in 3 eras. which would you run?">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="your ad in 3 eras. which would you run?">
-  <meta name="twitter:description" content="type your brand, get its ad as a 90s tv break, a 2000s teleshop and a 2010s internet ad. ask friends which one they would run.">
-  <meta name="twitter:image" content="https://ad-or-nah.vercel.app/og-eras-2.png">
+  <meta name="twitter:image" content="https://ad-or-nah.vercel.app/og-game.png">
   <link rel="stylesheet" href="styles.css">
+  <style>
+    .g-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--fg-2); font-weight: 600; }
+    .g-streak { color: var(--marmalade); }
+    .g-bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+    .g-bar > i { display: block; height: 100%; width: 0; background: var(--jam); transition: width .25s; }
+    .g-ad { background: var(--paper); color: #1E1412; border-radius: var(--r-card); padding: 28px 24px; min-height: 190px; display: grid; align-content: center; gap: 10px; }
+    .g-ad small { font-weight: 700; opacity: .6; }
+    .g-ad p { font-family: var(--font-display); font-weight: 800; font-size: 2.3rem; line-height: 1.02; margin: 0; }
+    .g-opt { text-align: left; min-height: 0; padding-block: 16px; }
+    .g-opt .opt-voice { font-size: 1.05rem; color: var(--fg); }
+    .g-opt.right { border-color: #3fae5a; background: color-mix(in srgb, #3fae5a, transparent 82%); }
+    .g-opt.wrong { border-color: var(--jam); background: color-mix(in srgb, var(--jam), transparent 82%); }
+    .g-tell { min-height: 3.2em; color: var(--fg-2); margin: 0; }
+    .g-big { font-family: var(--font-display); font-weight: 900; font-size: 4.5rem; line-height: .9; margin: 0; }
+    .g-rank { font-family: var(--font-display); font-weight: 800; font-size: 2.2rem; line-height: 1; margin: 0; color: var(--marmalade); }
+    .g-break { display: grid; gap: 6px; color: var(--fg-2); }
+  </style>
 </head>
 <body>
   <header class="masthead">
     <div class="masthead-inner">
-      <span class="app-name">ad or nah<span>?</span></span>
-      <a class="masthead-mark" id="masthead-jammie" href="https://jammie.ai/?utm_source=viralhack&amp;utm_campaign=ad-or-nah" target="_blank" rel="noopener noreferrer">a toy by jammie</a>
+      <a class="app-name" href="./" style="text-decoration:none;color:inherit">ad or nah<span>?</span></a>
+      <a class="masthead-mark" href="https://jammie.ai/?utm_source=viralhack&amp;utm_campaign=ad-or-nah" target="_blank" rel="noopener noreferrer">a toy by jammie</a>
     </div>
   </header>
   <main class="app">
-    <section class="screen" id="screen-input" aria-labelledby="input-heading">
-      <p class="notice" id="link-notice" role="status" hidden></p>
-      <div class="intro">
-        <div class="intro-copy">
-          <h1 id="input-heading">what would<br>you run?</h1>
-          <p>make three retro ads. pick a year to see what fits.</p>
-        </div>
-        <img class="intro-mascot" src="assets/jammie-marmalade.svg" width="108" height="148" alt="">
-      </div>
-      <button class="tiffin-sample" id="btn-tiffin" type="button">
-        <span>remember tiffin swaps?</span>
-        <small>pick a line, then ask the friend who always wanted a bite.</small>
-        <strong>try the tiffin duel</strong>
-      </button>
-      <a class="tiffin-sample" id="link-game" href="game.html" style="text-decoration:none;color:inherit">
-        <span>can you tell the eras apart?</span>
-        <small>10 ads. guess the era. find out what kind of ad kid you are.</small>
-        <strong>play which ad era</strong>
-      </a>
-      <figure class="sample-ad" id="custom-sample" aria-label="example ad" hidden>
-        <span class="sample-dot" aria-hidden="true"></span>
-        <p class="sample-text" id="sample-text">cold brew chai from chai lab, made with care for college students.</p>
-      </figure>
-
-      <form class="brief" id="brief" novalidate>
-        <div class="brief-fields">
-          <label for="in-brand" data-field="brand name">brand name
-            <input id="in-brand" type="text" maxlength="24" placeholder="e.g. chai lab" required enterkeyhint="next" autocapitalize="none" autocomplete="off" spellcheck="false" aria-describedby="input-error">
-          </label>
-          <label for="in-product" data-field="what you sell">what you sell
-            <input id="in-product" type="text" maxlength="30" placeholder="e.g. cold brew chai" required enterkeyhint="next" autocapitalize="none" autocomplete="off" spellcheck="false" aria-describedby="input-error">
-          </label>
-          <div class="brief-extras">
-            <label for="in-buyer" data-field="who buys it"><span>who buys it <small>optional</small></span>
-              <input id="in-buyer" type="text" maxlength="30" placeholder="e.g. students" enterkeyhint="next" autocapitalize="none" autocomplete="off" spellcheck="false" aria-describedby="input-error">
-            </label>
-            <label for="in-year" data-field="year"><span>year <small>optional</small></span>
-              <input id="in-year" type="text" inputmode="numeric" maxlength="4" placeholder="1990–2019" enterkeyhint="go" autocomplete="off" aria-describedby="input-error">
-            </label>
-          </div>
-        </div>
-        <div class="actions">
-          <button class="button button-jam" id="btn-make" type="submit">make my ads</button>
-          <p class="status" id="input-error" role="status"></p>
-          <button class="link-button" id="btn-random" type="button">no brand? make one up</button>
-        </div>
-      </form>
+    <section class="screen" id="g-start">
+      <h1>which ad<br>era?</h1>
+      <p>10 ads. 3 eras. guess where each one is from, then find out what kind of ad kid you are.</p>
+      <button class="button button-jam" id="g-play" type="button">play</button>
     </section>
 
-    <section class="screen" id="screen-pick" aria-labelledby="pick-heading" hidden>
-      <div class="screen-heading">
-        <h2 id="pick-heading">ad or nah?</h2>
-        <p id="pick-guide">swipe right to run it, left for nah.</p>
-        <p class="brief-line"><span id="pick-brief"></span> <button class="link-button" id="btn-edit-brief" type="button">edit</button></p>
+    <section class="screen" id="g-round" hidden>
+      <div class="g-top"><span id="g-count">1 of 10</span><span class="g-streak" id="g-streak"></span></div>
+      <div class="g-bar" aria-hidden="true"><i id="g-fill"></i></div>
+      <div class="g-ad"><small>which era is this ad from?</small><p id="g-line"></p></div>
+      <div class="options" id="g-opts">
+        <button class="opt g-opt" type="button" data-v="bold"><span class="opt-voice">the 90s tv break</span></button>
+        <button class="opt g-opt" type="button" data-v="warm"><span class="opt-voice">the 2000s teleshop</span></button>
+        <button class="opt g-opt" type="button" data-v="clever"><span class="opt-voice">the 2010s internet ad</span></button>
       </div>
-      <div class="options" id="options"></div>
-      <div class="own-ad" id="own-ad">
-        <label for="own-text">write my own
-          <input id="own-text" type="text" maxlength="90" placeholder="your ad in one line">
-        </label>
-        <button class="button button-outline" id="btn-own" type="button">use my own</button>
-        <p class="status" id="own-error" role="status"></p>
-      </div>
+      <p class="g-tell" id="g-tell" role="status" aria-live="polite"></p>
+      <button class="button button-jam" id="g-next" type="button" hidden>next</button>
     </section>
 
-    <section class="screen result" id="screen-result" aria-labelledby="result-heading" hidden>
-      <div class="screen-heading">
-        <p id="result-label">your ad era</p>
-        <h2 id="result-heading">your pick.</h2>
-        <p class="status" id="result-voice-line"></p>
-      </div>
-      <div class="card-preview">
-        <div class="card-track" id="card-track" tabindex="0" role="group" aria-roledescription="carousel" aria-label="card styles, swipe or use arrow keys">
-          <figure class="card-slide" data-style="paper">
-            <canvas id="card" width="1080" height="1350" role="img" aria-label="your ad share card"></canvas>
-            <img id="card-image" width="1080" height="1350" alt="" draggable="false" hidden>
-          </figure>
-        </div>
-        <p class="card-style" aria-live="polite"><span class="card-dots" id="card-dots" aria-hidden="true"></span><span id="card-style-name">paper</span></p>
-      </div>
-      <div class="share-actions" role="group" aria-label="share your result">
-        <button class="button button-jam" id="btn-wa" type="button">share on whatsapp</button>
-        <button class="button button-outline" id="btn-li" type="button">share on linkedin</button>
-        <button class="button button-outline" id="btn-save" type="button">save card</button>
-        <button class="button button-outline" id="btn-copy" type="button">copy link</button>
-      </div>
-      <input id="link-box" type="text" aria-label="share link" placeholder="your share link" readonly>
-      <button class="link-button" id="btn-restart" type="button">make ads for another brand</button>
-      <div class="jm-badge">
-        <img src="assets/jammie-mascot-avatar-400.png" alt="" width="36" height="36">
-        <span><small>made with jammie</small><strong>founder's office for marketing</strong></span>
-        <a id="waitlist" href="https://jammie.ai/?utm_source=viralhack&amp;utm_campaign=ad-or-nah" target="_blank" rel="noopener noreferrer">join jammie's waitlist</a>
-      </div>
-    </section>
-
-    <section class="screen" id="screen-friend" aria-labelledby="friend-heading" hidden>
-      <div class="screen-heading">
-        <h2 id="friend-heading">which era would you run?</h2>
-        <p class="status" id="friend-brand"></p>
-      </div>
-      <div class="options" id="friend-options"></div>
-      <p class="status" id="friend-feedback" role="status"></p>
-      <div class="actions">
-        <button class="button button-jam" id="btn-pass-duel" type="button" hidden>ask another friend</button>
-        <button class="button button-jam" id="btn-vote-back" type="button" hidden>send my vote</button>
-        <button class="button button-outline" id="btn-own-brand" type="button">make ads for my own brand</button>
-      </div>
-      <div class="jm-badge">
-        <img src="assets/jammie-mascot-avatar-400.png" alt="" width="36" height="36">
-        <span><small>made with jammie</small><strong>founder's office for marketing</strong></span>
-        <a id="friend-waitlist" href="https://jammie.ai/?utm_source=viralhack&amp;utm_campaign=ad-or-nah" target="_blank" rel="noopener noreferrer">join jammie's waitlist</a>
-      </div>
+    <section class="screen" id="g-end" hidden>
+      <p class="g-big" id="g-score"></p>
+      <p class="g-rank" id="g-rank"></p>
+      <p id="g-kid"></p>
+      <div class="g-break" id="g-break"></div>
+      <button class="button button-jam" id="g-share" type="button">challenge a friend on whatsapp</button>
+      <button class="button button-outline" id="g-again" type="button">play again</button>
     </section>
   </main>
 
   <script src="analytics.js"></script>
-  <script src="blocked.js"></script>
   <script src="templates.js"></script>
-  <script src="card.js"></script>
   <script src="share.js"></script>
-  <script src="deck.js"></script>
-  <script src="app.js"></script>
   <script>
-    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
-    window.va('beforeSend', function (event) {
-      var url = new URL(event.url);
-      var fromShare = url.searchParams.get('ref') === 'share';
-      url.search = fromShare ? 'ref=share' : '';
-      url.hash = '';
-      return Object.assign({}, event, { url: url.toString() });
+  (function () {
+    var ROUNDS = 10;
+    var ERA = {
+      bold:   { name: "the 90s tv break",       kid: "a 90s kid",   tell: "tv break ads talk to the whole family, in front of one telly." },
+      warm:   { name: "the 2000s teleshop",     kid: "a 2000s kid", tell: "teleshop ads always demo the product. and then there's more." },
+      clever: { name: "the 2010s internet ad",  kid: "a 2010s kid", tell: "internet ads talk to your group chat and ask for a tag." }
+    };
+    var VOICES = ["bold", "warm", "clever"];
+    var $ = function (id) { return document.getElementById(id); };
+    var S = {};
+
+    function show(id) { ["g-start", "g-round", "g-end"].forEach(function (s) { $(s).hidden = s !== id; }); }
+    function t(name, data) { if (window.track) window.track(name, data); }
+
+    // 24 ads in the pool (8 lines x 3 eras). each play uses 10 of them, no repeats,
+    // and the answer is spread so every era shows up at least 3 times.
+    function deal() {
+      var pool = [];
+      VOICES.forEach(function (v) { for (var i = 0; i < 8; i++) pool.push({ v: v, t: i }); });
+      pool.sort(function () { return Math.random() - 0.5; });
+      var picked = [], count = { bold: 0, warm: 0, clever: 0 };
+      pool.forEach(function (p) { if (picked.length < ROUNDS && count[p.v] < 4) { picked.push(p); count[p.v]++; } });
+      pool.forEach(function (p) { if (picked.length < ROUNDS && picked.indexOf(p) < 0) picked.push(p); });
+      return picked.sort(function () { return Math.random() - 0.5; });
+    }
+
+    function start() {
+      S = { i: 0, score: 0, streak: 0, best: 0, deck: deal(), by: { bold: [0, 0], warm: [0, 0], clever: [0, 0] }, locked: false };
+      t("game_started");
+      round();
+    }
+
+    function round() {
+      var p = S.deck[S.i];
+      var b = window.randomDreamBrand();
+      S.cur = p;
+      $("g-line").textContent = window.adFromTemplate(p.v, p.t, b).text;
+      $("g-count").textContent = (S.i + 1) + " of " + ROUNDS;
+      $("g-fill").style.width = (S.i / ROUNDS * 100) + "%";
+      $("g-streak").textContent = S.streak > 1 ? S.streak + " in a row" : "";
+      $("g-tell").textContent = "";
+      $("g-next").hidden = true;
+      S.locked = false;
+      [].forEach.call($("g-opts").children, function (el) { el.className = "opt g-opt"; el.disabled = false; });
+      show("g-round");
+    }
+
+    function answer(v) {
+      if (S.locked) return;
+      S.locked = true;
+      var ok = v === S.cur.v;
+      S.by[S.cur.v][1]++;
+      if (ok) { S.score++; S.streak++; S.by[S.cur.v][0]++; S.best = Math.max(S.best, S.streak); } else { S.streak = 0; }
+      [].forEach.call($("g-opts").children, function (el) {
+        el.disabled = true;
+        if (el.dataset.v === S.cur.v) el.classList.add("right");
+        else if (el.dataset.v === v) el.classList.add("wrong");
+      });
+      $("g-tell").textContent = (ok ? "yes. " : "nope, it was " + ERA[S.cur.v].name + ". ") + ERA[S.cur.v].tell;
+      $("g-streak").textContent = S.streak > 1 ? S.streak + " in a row" : "";
+      $("g-next").textContent = S.i === ROUNDS - 1 ? "see my result" : "next";
+      $("g-next").hidden = false;
+      $("g-next").focus();
+    }
+
+    function rank(score) {
+      return score >= 9 ? "ad historian" : score >= 7 ? "sharp eyed viewer" : score >= 5 ? "casual channel flipper" : score >= 3 ? "mostly muted" : "born yesterday";
+    }
+
+    function finish() {
+      var bestEra = null, bestRate = -1;
+      VOICES.forEach(function (v) {
+        var r = S.by[v][1] ? S.by[v][0] / S.by[v][1] : 0;
+        if (r > bestRate) { bestRate = r; bestEra = v; }
+      });
+      S.kid = S.score <= 2 ? "" : ERA[bestEra].kid;
+      $("g-score").textContent = S.score + "/" + ROUNDS;
+      $("g-rank").textContent = rank(S.score);
+      $("g-kid").textContent = S.kid ? "you spot " + ERA[bestEra].name + " ads best. you are " + S.kid + "." : "no era is safe from you yet. play again?";
+      $("g-break").innerHTML = "";
+      VOICES.forEach(function (v) {
+        var d = document.createElement("div");
+        d.textContent = ERA[v].name + ": " + S.by[v][0] + " of " + S.by[v][1];
+        $("g-break").appendChild(d);
+      });
+      $("g-fill").style.width = "100%";
+      t("game_finished", { score: S.score, best_streak: S.best, kid: S.kid || "none" });
+      show("g-end");
+    }
+
+    $("g-play").addEventListener("click", start);
+    $("g-again").addEventListener("click", start);
+    $("g-next").addEventListener("click", function () { S.i++; if (S.i >= ROUNDS) finish(); else round(); });
+    $("g-opts").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) answer(b.dataset.v); });
+    $("g-share").addEventListener("click", function () {
+      var link = location.origin + location.pathname + "?ref=share";
+      var msg = "i got " + S.score + "/" + ROUNDS + " on which ad era. " + (S.kid ? "apparently i am " + S.kid + ". " : "") + "can you beat me?";
+      t("game_share_clicked", { score: S.score });
+      window.shareTo("whatsapp", link, msg);
     });
+  })();
   </script>
-  <script defer src="/_vercel/insights/script.js"></script>
 </body>
 </html>
