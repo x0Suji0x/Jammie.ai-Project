@@ -54,7 +54,40 @@
     var norm = String(s || '').replace(/\s+/g, ' ').trim();
     return Array.from(norm).slice(0, max).join('');
   }
+
+  // utf-8 safe, url safe base64
+  function pack(obj) {
+    var b = btoa(unescape(encodeURIComponent(JSON.stringify(obj))));
+    return b.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function unpack(s) {
+    try {
+      var b = String(s).replace(/-/g, '+').replace(/_/g, '/');
+      while (b.length % 4) b += '=';
+      return JSON.parse(decodeURIComponent(escape(atob(b))));
+    } catch (e) { return null; }
+  }
   function pageUrl() { return location.href.split('?')[0].split('#')[0]; }
+
+  // link data comes from a stranger, so check types and bounds before trusting it
+  function validate(d) {
+    if (!d || typeof d !== 'object') return null;
+    if (typeof d.b !== 'string' || typeof d.p !== 'string' || typeof d.u !== 'string') return null;
+    if (d.o !== undefined && d.o !== null && typeof d.o !== 'string') return null;
+    if (typeof d.k !== 'number' && typeof d.k !== 'string') return null;
+    var k = (d.k === 'own') ? 'own' : (/^[0-2]$/.test(String(d.k)) ? Number(d.k) : -1);
+    var out = {
+      b: clean(d.b, 24), p: clean(d.p, 30), u: clean(d.u, 30),
+      t: Array.isArray(d.t) && d.t.length === 3 ? d.t.map(function (n) { return Math.max(0, parseInt(n, 10) || 0); }) : null,
+      k: k,
+      o: clean(d.o, 90)
+    };
+    if (!out.b || !out.p || !out.u || !out.t) return null;
+    if (out.k !== 'own' && !(out.k >= 0 && out.k <= 2)) return null;
+    if (out.k === 'own' && !out.o) return null;
+    if (blocked(out.b + ' ' + out.p + ' ' + out.u + ' ' + out.o)) return null;
+    return out;
+  }
 
   // ---------- state ----------
   var S = { input: null, ads: [], pick: null, own: '', link: '', cardReady: false };
@@ -174,7 +207,23 @@
     return S.ads[S.pick];
   }
   function buildLink() {
-    return pageUrl();
+    // normalize t and k by voice name in ORDER so makeAds() ordering never breaks friend links
+    var byVoice = {};
+    S.ads.forEach(function (a) { if (a && a.voice) byVoice[a.voice] = a.t; });
+    var tOrdered = ORDER.map(function (v, i) {
+      return (v in byVoice) ? byVoice[v] : (S.ads[i] ? S.ads[i].t : 0);
+    });
+    var kPacked = 'own';
+    if (S.pick !== 'own') {
+      var picked = S.ads[S.pick];
+      var voiceIdx = picked ? ORDER.indexOf(picked.voice) : -1;
+      kPacked = (voiceIdx >= 0) ? voiceIdx : S.pick;
+    }
+    return pageUrl() + '?v=' + pack({
+      b: S.input.brand, p: S.input.product, u: S.input.buyer,
+      t: tOrdered,
+      k: kPacked, o: S.own
+    });
   }
   function showResultFallback(showFallback, ad) {
     var box = $('result-fallback');
@@ -279,6 +328,10 @@
     });
   }
 
+  function startFriend() {
+    show('screen-friend');
+  }
+
   // ---------- waitlist ----------
   function wireWaitlist() {
     var w = $('waitlist');
@@ -296,6 +349,12 @@
   // ---------- start ----------
   function init() {
     wireInput(); wirePick(); wireShare(); wireWaitlist();
+
+    var v = new URLSearchParams(location.search).get('v');
+    if (v) {
+      var d = validate(unpack(v));
+      if (d) { startFriend(d); return; }
+    }
     show('screen-input');
   }
   init();
