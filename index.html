@@ -118,28 +118,58 @@
     var STREAK = { 2: "2 in a row. the remote respects you.", 3: "3 in a row. you've seen things.", 4: "4 in a row. rude.", 5: "5 in a row. unfair." };
     function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
     function streakText(n) { return n > 5 ? n + " in a row. who hurt you." : STREAK[n] || ""; }
-    // the two newer eras are written here so the shared templates file stays untouched.
-    // s20 is today's short video habits. s30 is a guess at where ads go next.
+    // all 40 game lines live here (8 per era), written to be funny first and still guessable.
+    // the make-your-own-ads page keeps using templates.js.
     var NEW = {
+      bold: [
+        "{brand} {product}. ask your father. he'll say yes. he always says yes.",
+        "now in a new family pack! {brand} {product}. 10 percent more of the same.",
+        "{brand} {product}. the jingle is stuck in your head and you don't even own it.",
+        "back after the cricket over: {brand} {product}. the whole street is watching.",
+        "{brand} {product}. as seen on the one tv in the house.",
+        "doctors recommend {brand} {product}.* (we asked one. he was on holiday.)",
+        "{brand} {product}. at your neighbourhood shop, right next to the other shop.",
+        "{brand} {product}. new pack. new look. same thing inside."
+      ],
+      warm: [
+        "call in the next 10 minutes and get a second {product} free. we can't stop.",
+        "but wait, there's more! {brand} {product} also slices, dices and apologises.",
+        "{brand} {product}. only 3 easy installments of 999. lines open 24x7.",
+        "tired of your old {product}? try {brand}. results not typical.*",
+        "order now and we'll double the offer. we don't know how. we just do.",
+        "the {brand} {product}. watch the man in the demo struggle first.",
+        "free {brand} gift if you call before this sentence ends. too late.",
+        "bored of your {product}? introducing {brand}, with a very excited host."
+      ],
+      clever: [
+        "you can skip this ad in 5 seconds. {buyer} who stay 6 buy {brand} {product}.",
+        "forward this {brand} {product} ad to 10 groups or something bad happens to your {product}.",
+        "{brand} {product}. link in description. description says link in video.",
+        "buffering... {brand} {product} loading... 99%... buffering...",
+        "5 reasons {buyer} are hiding {brand} {product} from you. number 4 will shock your aunt.",
+        "tag the friend who still hasn't tried {brand} {product}. you know who.",
+        "download the {brand} app for {product}. then the other app to open that app.",
+        "{brand} {product} got 10k likes before you finished reading this. no, we won't prove it."
+      ],
       s20: [
-        "wait for it. {brand} {product} changes everything in 3 seconds.",
-        "pov: you finally tried {brand} {product}. no, really.",
-        "not sponsored (it is). {brand} {product} is the real deal.",
-        "get ready with me and my {brand} {product}. part 4.",
-        "stop scrolling. {buyer}, this is {brand} {product}.",
-        "3 reasons {buyer} are switching to {brand} {product}. number 2 is wild.",
-        "use my code for {brand} {product}. the link is right there.",
-        "this {brand} {product} made the whole feed stop. now you know why."
+        "get ready with me and my {brand} {product}. no one asked. here we are.",
+        "not sponsored. (it is.) {brand} {product}.",
+        "wait for the beat drop. {brand} {product}. that's it. that's the ad.",
+        "use code BESTIE for {brand} {product}. saves you 4 rupees. life changing.",
+        "pov: you're the main character and {brand} is your whole personality.",
+        "{brand} {product} fixed my sleep, my skin and my situationship.",
+        "the algorithm brought you here. {brand} {product} says hi.",
+        "link in bio. bio says link in comments. comments say link in bio."
       ],
       s30: [
-        "your assistant already picked {brand} {product}. you're welcome.",
-        "{brand} {product} reordered itself before you noticed.",
-        "hey assistant, add {brand} {product} to my week.",
-        "no ad needed: your assistant told {buyer} about {brand} {product}.",
-        "made for your assistant to love: {brand} {product}.",
-        "{brand} {product}, matched to your mood by 7 am.",
-        "your fridge says you're low. {brand} {product} is on its way.",
-        "{brand} {product}. approved by your assistant, then by you."
+        "your assistant ordered {brand} {product}. your fridge approved. your mother-in-law reviewed.",
+        "{brand} {product}: reordered. nobody asked you. nobody ever will.",
+        "{brand} {product}, now with a cheerful voice telling you to buy {brand} {product}.",
+        "we sell to your assistant now. you just get the receipt. {brand} {product}.",
+        "sold to your robot vacuum first. it loved {brand} {product}.",
+        "hey assistant, i don't need {brand} {product}. assistant: noted. ordering.",
+        "{brand} {product}. your smart glasses saw you looking. we saw them seeing.",
+        "your future self says yes to {brand} {product}. your future bank disagrees."
       ]
     };
     function newLine(v, i, b) {
@@ -238,7 +268,7 @@
       var p = S.deck[S.i];
       var b = window.randomDreamBrand();
       S.cur = p;
-      $("g-line").textContent = NEW[p.v] ? newLine(p.v, p.t, b) : window.adFromTemplate(p.v, p.t, b).text;
+      $("g-line").textContent = newLine(p.v, p.t, b);
       $("g-count").textContent = "ad break " + (S.i + 1) + " of " + ROUNDS;
       $("g-fill").style.width = (S.i / ROUNDS * 100) + "%";
       $("g-streak").textContent = streakText(S.streak);
