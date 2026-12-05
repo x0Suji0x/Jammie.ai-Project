@@ -61,7 +61,7 @@
   ];
 
   function clean(s) {
-    return String(s || "").replace(/\s+/g, " ").trim().toLowerCase();
+    return String(s || "").replace(/\s+/g, " ").trim().replace(/[.\s]+$/, "").toLowerCase();
   }
 
   function fill(template, input) {
