@@ -8,63 +8,90 @@
     // old friend links (?v= for ad votes, ?duel= for tiffin) still open the brand maker
     if (/[?&](v|duel)=/.test(location.search)) location.replace("make.html" + location.search + location.hash);
   </script>
-  <meta name="description" content="60 seconds. 5 lives. name the era of each ad, 90s to the future, and challenge a friend to beat your score.">
+  <meta name="description" content="60 seconds. 5 lives. guess the era of each made-up ad, then challenge a friend to beat your score.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="which ad era are you? 60 second arcade.">
-  <meta property="og:description" content="60 seconds, 5 lives. name the era of each ad and challenge a friend to beat your score.">
+  <meta property="og:description" content="60 seconds. 5 lives. guess the era of each made-up ad, then challenge a friend to beat your score.">
   <meta property="og:url" content="https://ad-or-nah.vercel.app/">
   <meta property="og:image" content="https://ad-or-nah.vercel.app/og-game.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="which ad era? a 60 second arcade game with jammie's mascot">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="which ad era? a 60 second arcade game by jammie">
+  <meta name="twitter:description" content="60 seconds. 5 lives. spot the era before the ad gets away.">
   <meta name="twitter:image" content="https://ad-or-nah.vercel.app/og-game.png">
   <link rel="icon" type="image/png" href="assets/jammie-mascot-avatar-400.png">
   <link rel="stylesheet" href="styles.css">
   <style>
+    .g-start { gap: 14px; min-height: calc(100svh - 104px); align-content: center; }
+    .g-start-actions { display: grid; align-content: center; gap: 12px; }
+    .g-start-hero { display: grid; grid-template-columns: minmax(0, 1fr) clamp(76px, 25vw, 112px); grid-template-rows: auto 1fr; align-items: center; gap: 10px 12px; padding: 18px; border-radius: var(--r-card); background: var(--s2); }
+    .g-start-hero h1 { grid-column: 1; grid-row: 1; font-size: clamp(2.7rem, 13vw, 4.75rem); line-height: .82; text-wrap: balance; }
+    .g-start-hero > img { grid-column: 2; grid-row: 1 / 3; display: block; width: 100%; height: auto; border-radius: 20px; }
+    .g-start-hero p { grid-column: 1; grid-row: 2; max-width: 31ch; color: var(--fg-2); text-wrap: pretty; }
+    .g-era-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0; padding: 0; list-style: none; }
+    .g-era-list li { padding: 5px 9px; border: 1px solid var(--line); border-radius: 999px; color: var(--fg-2); font-size: .75rem; font-weight: 700; line-height: 1.2; }
+    .g-start-note { color: var(--fg-2); font-size: .8125rem; text-align: center; }
     .g-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--fg-2); font-weight: 600; }
-    .g-streak { color: var(--marmalade); }
+    .g-streak { color: var(--fg-2); }
     .g-bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
-    .g-bar > i { display: block; height: 100%; width: 0; background: var(--jam); transition: width .25s; }
-    .g-ad { background: var(--paper); color: #1E1412; border-radius: var(--r-card); padding: 28px 24px; min-height: 190px; display: grid; align-content: center; gap: 10px; }
-    .g-ad small { font-weight: 700; opacity: .6; }
-    .g-ad p { font-family: var(--font-display); font-weight: 800; font-size: 2.3rem; line-height: 1.02; margin: 0; }
-    .g-opt { text-align: left; min-height: 0; padding-block: 16px; }
-    .g-opt .opt-voice { font-size: 1.05rem; color: var(--fg); }
-    .g-opt.right { border-color: #3fae5a; background: color-mix(in srgb, #3fae5a, transparent 82%); }
-    .g-opt.wrong { border-color: var(--jam); background: color-mix(in srgb, var(--jam), transparent 82%); }
+    .g-bar > i { display: block; height: 100%; width: 0; background: var(--fg); transition: width .25s; }
+    .g-ad { background: var(--paper); color: var(--fg); border-radius: var(--r-card); padding: 24px; min-height: 170px; display: grid; align-content: center; gap: 10px; }
+    .g-ad small { color: var(--fg-2); font-weight: 700; }
+    .g-ad p { font-family: var(--font-display); font-weight: 900; font-size: clamp(2rem, 8vw, 2.6rem); line-height: .98; margin: 0; text-wrap: pretty; }
+    .g-opt { text-align: left; min-height: 52px; padding-block: 12px; }
+    .g-opt .opt-voice { font-size: .95rem; color: var(--fg); line-height: 1.15; }
+    .g-opt.right { border-color: var(--fg); background: var(--s2); }
+    .g-opt.wrong { border-color: var(--fg-2); background: var(--bg); }
+    .g-opt.right::after { border-color: var(--fg); background: var(--fg); }
+    .g-opt.wrong::after { border-color: var(--fg-2); }
     .g-tell { min-height: 3.2em; color: var(--fg-2); margin: 0; }
     .g-big { font-family: var(--font-display); font-weight: 900; font-size: 4.5rem; line-height: .9; margin: 0; }
-    .g-rank { font-family: var(--font-display); font-weight: 800; font-size: 2.2rem; line-height: 1; margin: 0; color: var(--marmalade); }
+    .g-rank { font-family: var(--font-display); font-weight: 900; font-size: 2.2rem; line-height: .95; margin: 0; color: var(--fg); }
     .g-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-    .g-card-img { width: 100%; height: auto; border-radius: 18px; display: block; background: #1e1412; }
-    .g-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .g-card-img { width: 100%; height: auto; border-radius: var(--r-card); display: block; }
+    .g-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
     .g-actions .wide { grid-column: 1 / -1; }
     .g-time { font-family: var(--font-display); font-weight: 900; font-size: 2.2rem; line-height: 1; color: var(--fg); min-width: 3ch; }
-    .g-time.low { color: var(--jam-ink, #ff6b75); }
-    .g-lives { letter-spacing: .15em; color: var(--jam-ink, #ff6b75); font-size: 1.3rem; }
-    .g-pts { font-family: var(--font-display); font-weight: 900; font-size: 2.2rem; line-height: 1; color: var(--marmalade); }
+    .g-time.low { color: var(--fg-2); }
+    .g-lives { letter-spacing: .15em; color: var(--fg-2); font-size: 1.2rem; }
+    .g-pts { font-family: var(--font-display); font-weight: 900; font-size: 2.2rem; line-height: 1; color: var(--fg); }
     .g-sub { min-height: 1.4em; font-size: .95rem; }
-    #g-mult { color: var(--marmalade); font-weight: 700; }
+    #g-mult { color: var(--fg-2); font-weight: 700; }
     .g-name { display: grid; gap: 6px; font-weight: 700; }
     .g-name span { font-weight: 400; color: var(--fg-2); font-size: .85rem; }
-    .g-name input { font: inherit; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--s2); color: var(--fg); }
-    .g-challenge { background: var(--s2); border: 1px solid var(--marmalade); border-radius: 16px; padding: 14px 16px; font-weight: 700; margin: 0; }
-    .g-vs { font-weight: 700; margin: 0; padding: 14px 16px; border-radius: 16px; background: var(--s2); border: 1px solid var(--line); }
-    .g-board { padding: 14px 16px; border-radius: 16px; background: var(--s2); border: 1px solid var(--line); margin: 0 0 12px; }
+    .g-name input { font: inherit; min-height: 48px; padding: 12px 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--s2); color: var(--fg); }
+    .g-challenge { background: var(--s2); border: 1px solid var(--line); border-radius: var(--r-card); padding: 14px 16px; font-weight: 700; margin: 0; }
+    .g-vs { font-weight: 700; margin: 0; padding: 14px 16px; border-radius: var(--r-card); background: var(--s2); border: 1px solid var(--line); }
+    .g-board { padding: 10px 14px; border-radius: var(--r-card); background: var(--s2); border: 1px solid var(--line); margin: 0; }
+    .g-board > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; list-style: none; }
+    .g-board > summary::-webkit-details-marker { display: none; }
     .g-board h3 { margin: 0 0 6px; font-size: 1.3rem; }
     .g-board ol { margin: 0; padding-left: 1.4em; }
     .g-board li { overflow-wrap: anywhere; }
     .g-board li.me { font-weight: 800; }
     .g-board p { margin: 6px 0 0; color: var(--fg-2); }
-    .g-bridge { display: grid; gap: 12px; padding: 20px 18px; border-radius: 20px; background: var(--s2); border: 1px solid var(--line); margin-top: 8px; }
-    .g-take { display: grid; gap: 6px; padding: 14px; border-radius: 14px; background: var(--bg); border: 1px dashed var(--line); }
+    .g-bridge { display: grid; gap: 10px; padding: 16px; border-radius: var(--r-card); background: var(--s2); border: 1px solid var(--line); margin-top: 0; }
+    .g-take { display: grid; gap: 6px; padding: 14px; border-radius: var(--r-card); background: var(--bg); border: 1px solid var(--line); }
     .g-take small { color: var(--fg-2); font-weight: 700; }
     .g-take p { font-size: 1.25rem; font-weight: 800; }
     .g-take button { justify-self: start; }
-    .g-bridge h2 { margin: 0; font-size: 2.2rem; }
+    .g-bridge h2 { margin: 0; font-size: 2rem; }
     .g-bridge p { margin: 0; color: var(--fg-2); }
     .g-bridge label { display: grid; gap: 6px; font-weight: 700; }
     .g-fine { font-size: .85rem; }
+    .g-more { display: grid; gap: 10px; padding: 0; border: 0; }
+    .g-more > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--s2); color: var(--fg); font-weight: 700; list-style: none; }
+    .g-more > summary::-webkit-details-marker { display: none; }
+    #g-end { gap: 8px; }
+    #g-again { grid-column: auto; }
+    #g-end .jm-badge { margin-top: 2px; }
+    #g-end .jm-badge a { flex: none; padding-inline: 12px; background: var(--jam); color: var(--on-jam); border-color: var(--jam); }
+    @media (min-width: 560px) { .g-start-hero { grid-template-columns: minmax(0, 1fr) 148px; padding: 24px; gap: 12px 16px; } .g-start-hero > img { border-radius: 24px; } }
+    @media (min-width: 900px) { body:has(#g-start) .masthead-inner { max-width: 76rem; } .app:has(#g-start:not([hidden])) { width: min(100%, 76rem); padding-top: 48px; } .g-start { grid-template-columns: minmax(0, 1.05fr) minmax(280px, .8fr); grid-template-rows: 1fr; align-items: center; align-content: center; gap: 32px 48px; } .g-start-hero { grid-column: 1; grid-row: 1; align-self: center; grid-template-columns: minmax(0, 1fr) 148px; padding: 32px; } .g-start-hero h1 { font-size: clamp(4.75rem, 8vw, 7rem); } .g-start-hero p { font-size: 1.125rem; } .g-start-actions { grid-column: 2; grid-row: 1; gap: 16px; } .g-era-list { justify-content: flex-start; } .g-start-note { text-align: left; } }
+    @media (max-width: 350px) { .g-start-hero { grid-template-columns: minmax(0, 1fr) 76px; gap: 8px; padding: 14px; } .g-start-hero h1 { font-size: 2.55rem; } .g-start-hero p { font-size: .9rem; } #g-end .jm-badge { flex-wrap: wrap; border-radius: var(--r-card); padding: 8px; } #g-end .jm-badge span { flex-basis: calc(100% - 48px); } #g-end .jm-badge a { margin-left: 44px; } }
+    @media (max-height: 700px) { .g-start { min-height: 0; align-content: start; } }
     .g-break { display: grid; gap: 6px; color: var(--fg-2); }
     @media (prefers-reduced-motion: reduce) { .g-bar > i { transition: none; } }
   </style>
@@ -78,21 +105,28 @@
   </header>
   <main class="app">
     <noscript><p>this game needs javascript. turn it on and reload.</p></noscript>
-    <section class="screen" id="g-start">
-      <h1 id="g-h1">which ad <br>era?</h1>
-      <p class="g-challenge" id="g-chal" hidden></p>
-      <p id="g-intro">60 seconds. 5 lives. ads fly past from the 90s to the future and you name the decade before they get away. the 2030s ones are our guess at the future: look for assistants, robots and smart glasses. every right answer in a row makes the next one worth more. we will be judgemental.</p>
-      <label class="g-name" for="g-name">your name <span>(so friends see who beat them)</span>
-        <input id="g-name" type="text" maxlength="16" autocomplete="off" placeholder="optional">
-      </label>
-      <button class="button button-jam" id="g-play" type="button">start the clock</button>
+    <section class="screen g-start" id="g-start">
+      <div class="g-start-hero">
+        <h1 id="g-h1">which ad<br>era?</h1>
+        <img src="assets/jammie-mascot-avatar-400.png" width="400" height="400" alt="jammie the mascot">
+        <p id="g-intro">spot the era before the ad gets away. right answers make the next one worth more.</p>
+      </div>
+      <div class="g-start-actions">
+        <p class="g-challenge" id="g-chal" hidden></p>
+        <ul class="g-era-list" aria-label="eras in the game"><li>90s tv</li><li>00s teleshop</li><li>10s internet</li><li>20s short video</li><li>future guess</li></ul>
+        <label class="g-name" for="g-name">your name <span>(so friends see who beat them)</span>
+          <input id="g-name" type="text" maxlength="16" autocomplete="off" placeholder="optional">
+        </label>
+        <button class="button button-jam" id="g-play" type="button">start the clock</button>
+        <p class="g-start-note">60 seconds. 5 lives. one tiny clock.</p>
+      </div>
     </section>
 
     <section class="screen" id="g-round" hidden>
       <div class="g-top"><span class="g-time" id="g-time">1:00</span><span class="g-lives" id="g-lives" role="img" aria-label="5 lives"></span><span class="g-pts" id="g-pts">0</span></div>
       <div class="g-bar" aria-hidden="true"><i id="g-fill"></i></div>
       <div class="g-top g-sub"><span class="g-streak" id="g-streak"></span><span id="g-mult"></span></div>
-      <div class="g-ad"><small id="g-q">which decade did this ad crawl out of?</small><p id="g-line"></p></div>
+      <div class="g-ad"><small id="g-q">which decade did this ad crawl out of?</small><p id="g-line" tabindex="-1"></p></div>
       <div class="options" id="g-opts">
         <button class="opt g-opt" type="button" data-v="bold"><span class="opt-voice">the 90s tv break</span></button>
         <button class="opt g-opt" type="button" data-v="warm"><span class="opt-voice">the 2000s teleshop</span></button>
@@ -107,9 +141,7 @@
       <div class="g-sr" id="g-text">
         <p id="g-score"></p><p id="g-rank"></p><p id="g-kid"></p><div id="g-break"></div>
       </div>
-      <p class="g-vs" id="g-vs" hidden></p>
-      <div class="g-board" id="g-board" hidden></div>
-      <img class="g-card-img" id="card-image" alt="your result card" width="1080" height="1350">
+      <img class="g-card-img" id="card-image" src="assets/jammie-mascot-avatar-400.png" alt="jammie mascot while your result card loads" width="1080" height="1200">
       <div class="g-actions">
         <button class="button button-jam wide" id="g-share" type="button">challenge a friend on whatsapp</button>
         <button class="button button-outline" id="g-native" type="button">share card</button>
@@ -118,13 +150,23 @@
         <button class="button button-outline" id="btn-copy" type="button">copy challenge link</button>
         <input id="link-box" class="g-sr" type="text" readonly hidden aria-label="share link">
         <p class="g-tell wide" id="g-note" role="status" aria-live="polite" style="grid-column:1/-1;min-height:0;margin:0"></p>
-        <button class="button button-outline wide" id="g-again" type="button">play again with new ones</button>
+        <button class="button button-outline" id="g-again" type="button">play again</button>
       </div>
-      <div class="g-bridge" id="g-bridge">
+      <details class="g-more" id="g-more">
+        <summary>your challenge rank + a jammie ad idea</summary>
+        <details class="g-board" id="g-board" hidden><summary>leaderboard</summary></details>
+        <p class="g-vs" id="g-vs" hidden></p>
+        <div class="g-bridge" id="g-bridge">
         <h2>want ads like these for your business?</h2>
         <div class="g-take" id="g-take" aria-live="polite"><small id="t-who"></small><p id="t-line"></p><button class="button button-outline" id="t-more" type="button">write another</button></div>
         <p id="b-line">you just spent a minute learning how every era of advertising sounds. jammie writes marketing for real businesses. join the waitlist.</p>
         <a class="button button-jam" id="b-wait" href="https://jammie.ai/?utm_source=viralhack&amp;utm_campaign=ad-or-nah" target="_blank" rel="noopener noreferrer">join jammie's waitlist</a>
+        </div>
+      </details>
+      <div class="jm-badge">
+        <img src="assets/jammie-mascot-avatar-400.png" width="36" height="36" alt="">
+        <span><small>made with jammie</small><strong>founder's office for marketing</strong></span>
+        <a id="g-waitlist" href="https://jammie.ai/?utm_source=viralhack&amp;utm_campaign=ad-or-nah" target="_blank" rel="noopener noreferrer">join jammie's waitlist</a>
       </div>
     </section>
   </main>
@@ -142,7 +184,7 @@
     var PACKS = {
       ads: {
         word: "ad", plural: "ads", ask: "which decade did this ad crawl out of?",
-        intro: "60 seconds. 5 lives. ads fly past from the 90s to the future and you name the decade before they get away. every right answer in a row makes the next one worth more. we will be judgemental.",
+        intro: "spot the era before the ad gets away. right answers make the next one worth more.",
         labels: ["the 90s tv break", "the 2000s teleshop", "the 2010s internet ad", "the 2020s short video ad", "the 2030s assistant ad (the future)"],
         era: {
           bold:   { name: "the 90s tv break",       kid: "a 90s kid",   tell: "one telly, the whole family, and an ad louder than the show." },
@@ -229,7 +271,12 @@
     var CHAL = null; // a friend's challenge, read from the link
 
     function show(id) { ["g-start", "g-round", "g-end"].forEach(function (s) { $(s).hidden = s !== id; }); }
-    function t(name, data) { if (window.track) window.track(name, data); }
+    function t(name, data) {
+      if (!window.track) return;
+      var props = Object.assign({}, data || {});
+      try { if (new URLSearchParams(location.search).get("test") === "1") props.test = 1; } catch (_) {}
+      window.track(name, props);
+    }
     function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
 
     // ---- same seed = same ads in the same order, so a challenge is fair ----
@@ -262,7 +309,7 @@
 
     // ---- the card: a 1080x1350 picture the player can save or send ----
     var CARD = document.createElement("canvas");
-    CARD.width = 1080; CARD.height = 1350;
+    CARD.width = 1080; CARD.height = 1200;
     var mascot = new Image();
     mascot.src = "assets/jammie-mascot-avatar-400.png";
     function wrap(ctx, text, x, y, maxW, lh) {
@@ -275,42 +322,43 @@
       return yy;
     }
     function paintCard() {
-      var c = CARD.getContext("2d"), W = 1080, H = 1350, X = 80;
+      var c = CARD.getContext("2d"), W = 1080, H = 1200, X = 80;
       var DISP = '"Sofia Sans Extra Condensed", "Arial Narrow", sans-serif', BODY = '"Hanken Grotesk", Arial, sans-serif';
-      c.fillStyle = "#1e1412"; c.fillRect(0, 0, W, H);
-      var bars = ["#c9c9c9", "#e6d84a", "#4ac9c9", "#5ac95a", "#c94ac9", "#c94a4a", "#4a4ac9"];
-      bars.forEach(function (col, i) { c.fillStyle = col; c.fillRect(i * W / 7, 0, W / 7 + 1, 26); });
+      var css = getComputedStyle(document.documentElement);
+      var T = { s2: css.getPropertyValue("--s2").trim(), line: css.getPropertyValue("--line").trim(), fg: css.getPropertyValue("--fg").trim(), fg2: css.getPropertyValue("--fg-2").trim(), jam: css.getPropertyValue("--jam").trim() };
+      c.fillStyle = T.s2; c.fillRect(0, 0, W, H);
+      c.fillStyle = T.jam; c.fillRect(0, 0, W, 18);
       c.textBaseline = "alphabetic";
-      c.fillStyle = "#c9b6a3"; c.font = "700 38px " + BODY;
-      c.fillText("ad or nah  ·  which " + PACKS[PACK].word + " era?  ·  60 second arcade", X, 112);
-      var label = fmt(S.points), size = label.length > 5 ? 270 : 330;
-      c.fillStyle = "#fff4e2"; c.font = "900 " + size + "px " + DISP;
-      c.fillText(label, X - 6, 410);
-      c.fillStyle = "#c9b6a3"; c.font = "700 40px " + BODY;
-      c.fillText("points  ·  " + S.right + " right of " + S.answered + "  ·  best combo x" + S.bestMult, X, 466);
-      c.fillStyle = "#f28c1b"; c.font = "900 76px " + DISP;
-      var yy = wrap(c, rank(S.points), X, 556, W - 2 * X, 76);
-      c.fillStyle = "#fff4e2"; c.font = "900 100px " + DISP;
-      yy = wrap(c, S.kid ? "you are " + S.kid + "." : "every era fooled you.", X, yy + 112, W - 2 * X, 100);
-      c.fillStyle = "#c9b6a3"; c.font = "600 36px " + BODY;
-      yy = wrap(c, S.kid ? S.joke : "honestly, iconic.", X, yy + 58, W - 2 * X, 48);
-      if (S.vsText) { c.fillStyle = "#f28c1b"; c.font = "800 38px " + BODY; yy = wrap(c, S.vsText, X, yy + 66, W - 2 * X, 46); }
-      var y = Math.max(yy + 76, 980);
+      c.fillStyle = T.fg2; c.font = "700 36px " + BODY;
+      c.fillText("ad or nah  ·  which ad era?  ·  60 second arcade", X, 90);
+      var label = fmt(S.points), size = label.length > 5 ? 220 : 270;
+      c.fillStyle = T.fg; c.font = "900 " + size + "px " + DISP;
+      c.fillText(label, X - 6, 330);
+      c.fillStyle = T.fg2; c.font = "700 34px " + BODY;
+      c.fillText("points  ·  " + S.right + " right of " + S.answered + "  ·  best combo x" + S.bestMult, X, 382);
+      c.fillStyle = T.fg2; c.font = "900 64px " + DISP;
+      var yy = wrap(c, rank(S.points), X, 455, W - 2 * X, 64);
+      c.fillStyle = T.fg; c.font = "900 88px " + DISP;
+      yy = wrap(c, S.kid ? "you are " + S.kid + "." : "every era fooled you.", X, yy + 94, W - 2 * X, 88);
+      c.fillStyle = T.fg2; c.font = "600 32px " + BODY;
+      yy = wrap(c, S.kid ? S.joke : "honestly, iconic.", X, yy + 42, W - 2 * X, 40);
+      if (S.vsText) { c.fillStyle = T.fg2; c.font = "800 30px " + BODY; yy = wrap(c, S.vsText, X, yy + 48, W - 2 * X, 38); }
+      var y = Math.max(yy + 56, 850);
       VOICES.forEach(function (v) {
         if (!S.by[v][1]) return;
         var got = S.by[v][0], asked = S.by[v][1], nm = ERA[v].name.replace(/^the /, "");
-        c.fillStyle = "#fff4e2"; c.font = "700 32px " + BODY;
+        c.fillStyle = T.fg; c.font = "700 30px " + BODY;
         c.fillText(nm, X, y);
-        c.fillStyle = "#3a2a24"; c.fillRect(560, y - 26, 330, 26);
-        c.fillStyle = "#d7192f"; c.fillRect(560, y - 26, 330 * got / asked, 26);
-        c.fillStyle = "#c9b6a3"; c.font = "700 30px " + BODY;
+        c.fillStyle = T.line; c.fillRect(560, y - 23, 330, 22);
+        c.fillStyle = T.jam; c.fillRect(560, y - 23, 330 * got / asked, 22);
+        c.fillStyle = T.fg2; c.font = "700 28px " + BODY;
         c.fillText(got + "/" + asked, 914, y);
-        y += 50;
+        y += 42;
       });
       if (mascot.complete && mascot.naturalWidth) c.drawImage(mascot, X, H - 150, 84, 84);
-      c.fillStyle = "#fff4e2"; c.font = "800 44px " + BODY;
+      c.fillStyle = T.fg; c.font = "800 40px " + BODY;
       c.fillText("same " + PACKS[PACK].plural + ". can you beat me?", X + 108, H - 96);
-      c.fillStyle = "#c9b6a3"; c.font = "600 30px " + BODY;
+      c.fillStyle = T.fg2; c.font = "600 28px " + BODY;
       c.fillText("ad-or-nah.vercel.app  ·  made with jammie", X + 108, H - 54);
     }
     function drawCard() {
@@ -319,7 +367,7 @@
       Promise.all(fonts.concat([imgReady])).catch(function () {}).then(function () {
         paintCard();
         $("card-image").src = CARD.toDataURL("image/png");
-        $("card-image").alt = "your result card: " + fmt(S.points) + " points, " + rank(S.points) + (S.kid ? ", you are " + S.kid : "");
+        $("card-image").alt = "your result card: " + fmt(S.points) + " points, " + rank(S.points) + (S.kid ? ", you are " + S.kid : "") + (S.vsText ? ", " + S.vsText : "");
       });
     }
     function shareLink() { return location.origin + location.pathname + "?c=" + enc({ s: S.seed, p: S.points, n: S.name }) + "&ref=share"; }
@@ -363,7 +411,7 @@
       [].forEach.call($("g-opts").children, function (el) { el.className = "opt g-opt"; el.disabled = false; });
       hud(); clock();
       show("g-round");
-      if (S.i > 0) $("g-opts").firstElementChild.focus();
+      if (S.i > 0) $("g-opts").firstElementChild.focus(); else $("g-line").focus();
     }
     function answer(v) {
       if (S.locked || S.over) return;
@@ -423,13 +471,14 @@
       drawCard();
       t("game_finished", { mode: "arcade", pack: PACK, score: S.points, answered: S.answered, right: S.right, best_combo: S.bestMult, best_streak: S.bestStreak, lives_left: S.lives, kid: S.kid || "none", challenge: S.vs ? (S.points > S.vs.points ? "won" : S.points < S.vs.points ? "lost" : "tie") : "no" });
       show("g-end");
+      $("g-end").focus();
       window.scrollTo(0, 0);
       postScore();
     }
 
     // ---- real leaderboard (needs the backend; hidden if it is not there) ----
     function boardHtml(d, me) {
-      var box = $("g-board"); box.textContent = "";
+      var box = $("g-board"), summary = box.querySelector("summary"); box.textContent = ""; box.appendChild(summary);
       var h = document.createElement("h3"); h.textContent = "this challenge"; box.appendChild(h);
       var ol = document.createElement("ol");
       d.top.forEach(function (r) { var li = document.createElement("li"); li.textContent = r.name + ": " + fmt(r.points); if (me && r.name === me.name && r.points === me.points) li.className = "me"; ol.appendChild(li); });
@@ -530,6 +579,7 @@
       a.href = $("card-image").src; a.download = "which-ad-era.png"; a.rel = "noopener";
       document.body.appendChild(a); a.click(); document.body.removeChild(a);
     });
+    $("g-waitlist").addEventListener("click", function () { t("waitlist_clicked"); });
   })();
   </script>
 </body>

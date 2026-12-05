@@ -1,7 +1,8 @@
 :root,
 .card-slide,
 .deck-card,
-.sample-ad {
+.sample-ad,
+.g-ad {
   --bg: #FFFFFF;
   --s1: #FFFFFF;
   --s2: #F4EEE3;
