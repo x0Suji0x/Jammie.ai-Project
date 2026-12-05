@@ -1,2 +1,455 @@
-// app.js — owned by vibhor (feat/app)
-// contract: wires screens, ?v= link packing, friend view, and .opt[data-i="0"|"1"|"2"]
+// app.js (vibhor): the flow. screens, link packing, friend view.
+// loads last. uses globals from the contract; every one has a safe fallback
+// so this file works even before the others are merged.
+(function () {
+  'use strict';
+
+  // ---------- safe wrappers around other people's globals ----------
+  var track = function (n, d) { try { if (window.track) window.track(n, d || {}); } catch (e) {} };
+  var blocked = function (t) { try { return window.isBlocked ? !!window.isBlocked(t) : false; } catch (e) { return false; } };
+
+  var ORDER = ['bold', 'warm', 'clever'];
+  var FALLBACK_VOICES = {
+    bold: { name: 'the bold one', line: 'you say it straight and people listen.' },
+    warm: { name: 'the warm one', line: 'you sell like you talk to a friend.' },
+    clever: { name: 'the clever one', line: 'you win people with a wink.' },
+    original: { name: 'the original', line: 'you wrote your own. that is rare.' }
+  };
+  function voices() { return window.VOICES || FALLBACK_VOICES; }
+  function voiceName(v) { var x = voices()[v] || FALLBACK_VOICES[v]; return x ? x.name : 'the original'; }
+  function voiceLine(v) { var x = voices()[v] || FALLBACK_VOICES[v]; return x ? x.line : ''; }
+
+  // fake makeAds until sambhavi's templates.js lands
+  function makeAds(input) {
+    if (window.makeAds) {
+      try {
+        var res = window.makeAds(input);
+        if (Array.isArray(res) && res.length === 3 && res.every(function (a) { return a && typeof a.text === 'string' && a.voice; })) {
+          return res;
+        }
+      } catch (e) {}
+    }
+    return ORDER.map(function (v, i) {
+      return { voice: v, t: 0, text: (input.brand + ', ' + input.product + ' for ' + input.buyer + ' (' + v + ' sample ' + (i + 1) + ')').toLowerCase() };
+    });
+  }
+  function adFromTemplate(voice, t, input) {
+    if (window.adFromTemplate) {
+      try {
+        var res = window.adFromTemplate(voice, t, input);
+        if (res && typeof res.text === 'string') return res;
+      } catch (e) {}
+    }
+    return { voice: voice, t: t, text: (input.brand + ', ' + input.product + ' for ' + input.buyer + ' (' + voice + ' sample)').toLowerCase() };
+  }
+
+  var DREAM_FALLBACK = [
+    { brand: 'moon mango', product: 'frozen fruit bars', buyer: 'night owls' },
+    { brand: 'loop socks', product: 'odd sock pairs', buyer: 'hostel roommates' },
+    { brand: 'pocket pickles', product: 'mini pickle jars', buyer: 'hostel foodies' },
+    { brand: 'desk dosa', product: 'ready dosa batter', buyer: 'busy students' }
+  ];
+
+  // ---------- helpers ----------
+  function $(id) { return document.getElementById(id); }
+  function show(id) {
+    ['screen-input', 'screen-pick', 'screen-result', 'screen-friend'].forEach(function (s) {
+      var el = $(s);
+      if (el) el.hidden = (s !== id);
+    });
+    window.scrollTo(0, 0);
+  }
+  function clean(s, max) {
+    var norm = String(s || '').replace(/\s+/g, ' ').trim();
+    return Array.from(norm).slice(0, max).join('');
+  }
+
+  // utf-8 safe, url safe base64
+  function pack(obj) {
+    var b = btoa(unescape(encodeURIComponent(JSON.stringify(obj))));
+    return b.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function unpack(s) {
+    try {
+      var b = String(s).replace(/-/g, '+').replace(/_/g, '/');
+      while (b.length % 4) b += '=';
+      return JSON.parse(decodeURIComponent(escape(atob(b))));
+    } catch (e) { return null; }
+  }
+  function pageUrl() { return location.href.split('?')[0].split('#')[0]; }
+
+  // link data comes from a stranger, so check types and bounds before trusting it
+  function validate(d) {
+    if (!d || typeof d !== 'object') return null;
+    if (typeof d.b !== 'string' || typeof d.p !== 'string' || typeof d.u !== 'string') return null;
+    if (d.o !== undefined && d.o !== null && typeof d.o !== 'string') return null;
+    if (typeof d.k !== 'number' && typeof d.k !== 'string') return null;
+    var k = (d.k === 'own') ? 'own' : (/^[0-2]$/.test(String(d.k)) ? Number(d.k) : -1);
+    var out = {
+      b: clean(d.b, 24), p: clean(d.p, 30), u: clean(d.u, 30),
+      t: Array.isArray(d.t) && d.t.length === 3 ? d.t.map(function (n) { return Math.max(0, parseInt(n, 10) || 0); }) : null,
+      k: k,
+      o: clean(d.o, 90)
+    };
+    if (!out.b || !out.p || !out.u || !out.t) return null;
+    if (out.k !== 'own' && !(out.k >= 0 && out.k <= 2)) return null;
+    if (out.k === 'own' && !out.o) return null;
+    if (blocked(out.b + ' ' + out.p + ' ' + out.u + ' ' + out.o)) return null;
+    return out;
+  }
+
+  // ---------- state ----------
+  var S = { input: null, ads: [], pick: null, own: '', link: '', cardReady: false };
+
+  // small inline message (no id in the contract, so we make and reposition one)
+  function msg(text, afterEl) {
+    var m = $('app-msg');
+    if (!m) {
+      m = document.createElement('p');
+      m.id = 'app-msg';
+      m.setAttribute('role', 'alert');
+    }
+    if (afterEl && afterEl.parentNode) {
+      afterEl.parentNode.insertBefore(m, afterEl.nextSibling);
+    }
+    m.textContent = text || '';
+    m.hidden = !text;
+  }
+
+  // ---------- screen 1: input ----------
+  function wireInput() {
+    $('in-brand').maxLength = 24;
+    $('in-product').maxLength = 30;
+    $('in-buyer').maxLength = 30;
+    $('own-text').maxLength = 90;
+
+    $('btn-make').addEventListener('click', function () {
+      var input = {
+        brand: clean($('in-brand').value, 24),
+        product: clean($('in-product').value, 30),
+        buyer: clean($('in-buyer').value, 30)
+      };
+      if (!input.brand || !input.product || !input.buyer) {
+        msg('fill all three boxes, short is fine.', $('btn-make'));
+        return;
+      }
+      if (blocked(input.brand + ' ' + input.product + ' ' + input.buyer)) {
+        msg('please change a word, that one is not allowed here.', $('btn-make'));
+        return;
+      }
+      msg('');
+      startPick(input);
+    });
+
+    if ($('btn-random')) {
+      $('btn-random').addEventListener('click', function (e) {
+        e.preventDefault();
+        var list = (window.DREAM_BRANDS && window.DREAM_BRANDS.length) ? window.DREAM_BRANDS : DREAM_FALLBACK;
+        var d = list[Math.floor(Math.random() * list.length)];
+        $('in-brand').value = d.brand; $('in-product').value = d.product; $('in-buyer').value = d.buyer;
+        msg('');
+      });
+    }
+  }
+
+  // ---------- screen 2: pick ----------
+  function startPick(input) {
+    S.input = input;
+    S.ads = makeAds(input);
+    S.pick = null; S.own = ''; S.cardReady = false;
+    renderOptions($('options'), S.ads, '');
+    $('own-text').value = '';
+    show('screen-pick');
+    track('ads_made');
+  }
+
+  // shared by maker and friend. extraOwn = the maker's own line (friend view only)
+  function renderOptions(box, ads, extraOwn) {
+    box.innerHTML = '';
+    ads.forEach(function (ad, i) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'opt';
+      b.setAttribute('data-i', String(i));
+      var tag = document.createElement('span');
+      tag.className = 'opt-voice';
+      tag.textContent = voiceName(ad.voice);
+      var txt = document.createElement('span');
+      txt.className = 'opt-text';
+      txt.textContent = ad.text;
+      b.appendChild(tag); b.appendChild(txt);
+      box.appendChild(b);
+    });
+    if (extraOwn) {
+      var o = document.createElement('button');
+      o.type = 'button'; o.className = 'opt'; o.setAttribute('data-i', 'own');
+      var t1 = document.createElement('span'); t1.className = 'opt-voice'; t1.textContent = voiceName('original');
+      var t2 = document.createElement('span'); t2.className = 'opt-text'; t2.textContent = extraOwn;
+      o.appendChild(t1); o.appendChild(t2);
+      box.appendChild(o);
+    }
+  }
+
+  function wirePick() {
+    $('options').addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('.opt') : null;
+      if (!b || !$('screen-pick') || $('screen-pick').hidden) return;
+      var i = parseInt(b.getAttribute('data-i'), 10);
+      if (!(i >= 0 && i <= 2) || !S.ads[i]) return;
+      msg('');
+      S.pick = i; S.own = '';
+      finishResult();
+    });
+    $('btn-own').addEventListener('click', function () {
+      var t = clean($('own-text').value, 90);
+      if (!t) { msg('write a line first, or tap one above.', $('btn-own')); return; }
+      if (blocked(t)) { msg('please change a word, that one is not allowed here.', $('btn-own')); return; }
+      msg('');
+      S.pick = 'own'; S.own = t;
+      finishResult();
+    });
+  }
+
+  // ---------- screen 3: result ----------
+  function currentAd() {
+    if (S.pick === 'own') return { voice: 'original', text: S.own };
+    return S.ads[S.pick];
+  }
+  function buildLink() {
+    // normalize t and k by voice name in ORDER so makeAds() ordering never breaks friend links
+    var byVoice = {};
+    S.ads.forEach(function (a) { if (a && a.voice) byVoice[a.voice] = a.t; });
+    var tOrdered = ORDER.map(function (v, i) {
+      return (v in byVoice) ? byVoice[v] : (S.ads[i] ? S.ads[i].t : 0);
+    });
+    var kPacked = 'own';
+    if (S.pick !== 'own') {
+      var picked = S.ads[S.pick];
+      var voiceIdx = picked ? ORDER.indexOf(picked.voice) : -1;
+      kPacked = (voiceIdx >= 0) ? voiceIdx : S.pick;
+    }
+    return pageUrl() + '?v=' + pack({
+      b: S.input.brand, p: S.input.product, u: S.input.buyer,
+      t: tOrdered,
+      k: kPacked, o: S.own
+    }) + '&ref=share';
+  }
+  function showResultFallback(showFallback, ad) {
+    var box = $('result-fallback');
+    if (!showFallback) {
+      if (box) box.hidden = true;
+      return;
+    }
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'result-fallback';
+      var card = $('card');
+      if (card && card.parentNode) card.parentNode.insertBefore(box, card.nextSibling);
+    }
+    box.innerHTML = '';
+    var v = document.createElement('p');
+    v.textContent = 'your brand voice: ' + voiceName(ad.voice);
+    var t = document.createElement('p');
+    t.textContent = ad.text;
+    box.appendChild(v);
+    box.appendChild(t);
+    box.hidden = false;
+  }
+  function finishResult() {
+    var ad = currentAd();
+    S.link = buildLink();
+    $('link-box').value = S.link;
+    if ($('link-box').tagName !== 'INPUT' && $('link-box').tagName !== 'TEXTAREA') $('link-box').textContent = S.link;
+    show('screen-result');
+    var canvas = $('card');
+    var drew = false;
+    try {
+      if (window.drawCard) {
+        window.drawCard(canvas, {
+          brand: S.input.brand, ad: ad.text,
+          voiceName: voiceName(ad.voice),
+          question: 'which one would you run?'
+        });
+        drew = true;
+      }
+    } catch (e) { drew = false; }
+    S.cardReady = drew;
+    if (canvas && !drew) canvas.hidden = true;
+    showResultFallback(!drew, ad);
+    var vl = $('result-voice-line');
+    if (vl) vl.textContent = voiceLine(ad.voice);
+    track('result_made');
+  }
+
+  function wireShare() {
+    function msgText() { return 'i made 3 ads for ' + S.input.brand + '. which one would you run?'; }
+    function legacyCopy() {
+      var lb = $('link-box');
+      if (lb && lb.select) lb.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      msg(ok ? 'link copied.' : 'tap the link box to copy.', $('btn-copy'));
+    }
+    function copyFallback() {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(S.link).then(function () {
+          msg('link copied.', $('btn-copy'));
+        }).catch(legacyCopy);
+        return;
+      }
+      legacyCopy();
+    }
+    function share(channel) {
+      track('share_clicked', { channel: channel });
+      if (window.shareTo) { try { window.shareTo(channel, S.link, msgText()); return; } catch (e) {} }
+      // fallback so the buttons never go dead
+      var text = msgText() + ' ' + S.link;
+      if (channel === 'whatsapp') window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener,noreferrer');
+      else if (channel === 'linkedin') window.open('https://www.linkedin.com/sharing/share-offsite/?url=' + encodeURIComponent(S.link), '_blank', 'noopener,noreferrer');
+      else copyFallback();
+    }
+    $('btn-wa').addEventListener('click', function () { share('whatsapp'); });
+    $('btn-li').addEventListener('click', function () { share('linkedin'); });
+    $('btn-copy').addEventListener('click', function () { share('copy'); });
+    $('btn-save').addEventListener('click', function () {
+      track('share_clicked', { channel: 'save' });
+      if (window.saveCard) {
+        try { window.saveCard($('card')); return; } catch (e) {}
+      }
+      var c = $('card');
+      if (S.cardReady && c && c.toDataURL) {
+        try {
+          var slug = (S.input && S.input.brand ? S.input.brand.replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '') : '') || 'pick-my-ad';
+          var a = document.createElement('a');
+          a.download = slug + '.png';
+          a.href = c.toDataURL('image/png');
+          a.click();
+          return;
+        } catch (e) {}
+      }
+      msg('card image is not ready yet.', $('btn-save'));
+    });
+  }
+
+  // ---------- friend view ----------
+  var F = null; // validated link data
+  function ensureFriendBox() {
+    var screen = $('screen-friend');
+    var box = $('friend-options');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'friend-options';
+      var anchor = $('btn-vote-back');
+      if (anchor && anchor.parentNode === screen) screen.insertBefore(box, anchor);
+      else screen.appendChild(box);
+    }
+    return box;
+  }
+  function startFriend(d) {
+    F = d;
+    var screen = $('screen-friend');
+    var input = { brand: d.b, product: d.p, buyer: d.u };
+    var ads = ORDER.map(function (v, i) { return adFromTemplate(v, d.t[i], input); });
+    var box = ensureFriendBox();
+    var title = $('friend-title');
+    if (!title) {
+      title = document.createElement('p');
+      title.id = 'friend-title';
+      screen.insertBefore(title, box);
+    }
+    title.textContent = 'a friend made 3 ads for ' + d.b + '. which one would you run?';
+    renderOptions(box, ads, d.k === 'own' ? d.o : '');
+    F.ads = ads;
+    var res = $('friend-result');
+    if (res) res.textContent = '';
+    if ($('btn-vote-back')) $('btn-vote-back').hidden = true;
+    if ($('btn-own-brand')) $('btn-own-brand').hidden = true;
+    show('screen-friend');
+    track('friend_opened');
+  }
+
+  function friendVoted(vote, raw) {
+    var makerVoice = (F.k === 'own') ? 'original' : ORDER[F.k];
+    var matched = vote === makerVoice;
+    var res = $('friend-result');
+    if (!res) {
+      res = document.createElement('p');
+      res.id = 'friend-result';
+      var screen = $('screen-friend');
+      var anchor = $('btn-vote-back');
+      if (anchor && anchor.parentNode === screen) screen.insertBefore(res, anchor);
+      else screen.appendChild(res);
+    }
+    res.textContent = 'you picked ' + voiceName(vote) + '. your friend ' +
+      (matched ? 'picked ' + voiceName(makerVoice) + ' too.' : 'went with ' + voiceName(makerVoice) + '.');
+    F.vote = vote;
+    Array.prototype.forEach.call(document.querySelectorAll('#friend-options .opt'), function (b) {
+      b.classList.toggle('picked', b.getAttribute('data-i') === raw);
+    });
+    if ($('btn-vote-back')) $('btn-vote-back').hidden = false;
+    if ($('btn-own-brand')) $('btn-own-brand').hidden = false;
+    track('friend_voted');
+  }
+
+  function wireFriend() {
+    var box = ensureFriendBox();
+    box.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('.opt') : null;
+      if (!b || !F) return;
+      var raw = b.getAttribute('data-i');
+      var vote = (raw === 'own') ? 'original' : (F.ads[parseInt(raw, 10)] || {}).voice;
+      if (!vote) return;
+      friendVoted(vote, raw);
+    });
+    $('btn-vote-back').addEventListener('click', function () {
+      if (!F || !F.vote) return;
+      var text = "i'd run " + voiceName(F.vote) + ' for ' + F.b;
+      track('share_clicked', { channel: 'whatsapp' });
+      if (window.shareTo) { try { window.shareTo('whatsapp', '', text); return; } catch (e) {} }
+      window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener,noreferrer');
+    });
+    $('btn-own-brand').addEventListener('click', function () {
+      track('loop_started');
+      F = null;
+      try { history.replaceState(null, '', pageUrl()); } catch (e) {}
+      $('in-brand').value = ''; $('in-product').value = ''; $('in-buyer').value = '';
+      msg('');
+      show('screen-input');
+    });
+  }
+
+  // ---------- waitlist ----------
+  function wireWaitlist() {
+    var list = document.querySelectorAll('#waitlist, .jm-badge a');
+    Array.prototype.forEach.call(list, function (w) {
+      var href = w.getAttribute('href');
+      if (window.WAITLIST && (!href || href === '#' || w.id === 'waitlist')) {
+        w.href = window.WAITLIST;
+      }
+      w.addEventListener('click', function (e) {
+        track('waitlist_clicked');
+        var cur = w.getAttribute('href');
+        if (!cur || cur === '#') {
+          e.preventDefault();
+          if (w.id === 'waitlist') msg('waitlist link is not ready yet.', w);
+        }
+      });
+    });
+  }
+
+  // ---------- start ----------
+  function init() {
+    wireInput(); wirePick(); wireShare(); wireFriend(); wireWaitlist();
+    // friends start hidden until they vote
+    if ($('btn-vote-back')) $('btn-vote-back').hidden = true;
+    if ($('btn-own-brand')) $('btn-own-brand').hidden = true;
+
+    var v = new URLSearchParams(location.search).get('v');
+    if (v) {
+      var d = validate(unpack(v));
+      if (d) { startFriend(d); return; }
+    }
+    show('screen-input');
+  }
+  init();
+})();
