@@ -50,14 +50,14 @@
     <noscript><p>this game needs javascript. turn it on and reload.</p></noscript>
     <section class="screen" id="g-start">
       <h1>which ad <br>era?</h1>
-      <p>10 ads. 5 eras, from the 90s to the future. guess where each one is from, then find out what kind of ad kid you are.</p>
-      <button class="button button-jam" id="g-play" type="button">play</button>
+      <p>10 ads walk into a tv. guess which decade each one crawled out of, from the 90s to the future. then we tell you what kind of ad kid you are. we will be judgemental.</p>
+      <button class="button button-jam" id="g-play" type="button">roll the ads</button>
     </section>
 
     <section class="screen" id="g-round" hidden>
-      <div class="g-top"><span id="g-count">1 of 10</span><span class="g-streak" id="g-streak"></span></div>
+      <div class="g-top"><span id="g-count">ad break 1 of 10</span><span class="g-streak" id="g-streak"></span></div>
       <div class="g-bar" aria-hidden="true"><i id="g-fill"></i></div>
-      <div class="g-ad"><small>which era is this ad from?</small><p id="g-line"></p></div>
+      <div class="g-ad"><small>which decade did this ad crawl out of?</small><p id="g-line"></p></div>
       <div class="options" id="g-opts">
         <button class="opt g-opt" type="button" data-v="bold"><span class="opt-voice">the 90s tv break</span></button>
         <button class="opt g-opt" type="button" data-v="warm"><span class="opt-voice">the 2000s teleshop</span></button>
@@ -74,7 +74,7 @@
       <p class="g-rank" id="g-rank"></p>
       <p id="g-kid"></p>
       <div class="g-break" id="g-break"></div>
-      <button class="button button-jam" id="g-share" type="button">challenge a friend on whatsapp</button>
+      <button class="button button-jam" id="g-share" type="button">make a friend feel old on whatsapp</button>
       <button class="button button-outline" id="g-again" type="button">play again</button>
     </section>
   </main>
@@ -87,13 +87,25 @@
   (function () {
     var ROUNDS = 10;
     var ERA = {
-      bold:   { name: "the 90s tv break",       kid: "a 90s kid",   tell: "tv break ads talk to the whole family, in front of one telly." },
-      warm:   { name: "the 2000s teleshop",     kid: "a 2000s kid", tell: "teleshop ads always demo the product. and then there's more." },
-      clever: { name: "the 2010s internet ad",  kid: "a 2010s kid", tell: "internet ads talk to your group chat and ask for a tag." },
-      s20:    { name: "the 2020s short video ad", kid: "a 2020s kid", tell: "short video ads hook you in one second and hide the sell in a story." },
-      s30:    { name: "the 2030s assistant ad",  kid: "from the future", tell: "future ads talk to your assistant first, and you second. (our guess, not a fact.)" }
+      bold:   { name: "the 90s tv break",       kid: "a 90s kid",   tell: "one telly, the whole family, and an ad louder than the show." },
+      warm:   { name: "the 2000s teleshop",     kid: "a 2000s kid", tell: "a very long demo, then somehow there is more." },
+      clever: { name: "the 2010s internet ad",  kid: "a 2010s kid", tell: "it wants you to tag a friend. the friend did not ask." },
+      s20:    { name: "the 2020s short video ad", kid: "a 2020s kid", tell: "one second to hook you. then a story. then, surprise, a code." },
+      s30:    { name: "the 2030s assistant ad",  kid: "from the future", tell: "it sells to your assistant first, you second. (our guess. we hope.)" }
     };
     var VOICES = ["bold", "warm", "clever", "s20", "s30"];
+    var KID_JOKE = {
+      bold: "you still hum jingles you pretend to hate.",
+      warm: "you have, at least once, nearly called the number on screen.",
+      clever: "you have tagged a friend on something for no reason.",
+      s20: "you think 'link in bio' is a love language.",
+      s30: "please send next week's lottery numbers."
+    };
+    var RIGHT = ["yes. nobody asked, but wow.", "correct. ad brain: online.", "yes. suspiciously good.", "right. you have seen things.", "yes. we are slightly scared.", "correct. your thumb knew."];
+    var WRONG = ["nope.", "close. not close, but close.", "ouch.", "bold of you to guess that.", "no. but great confidence.", "wrong. the ad forgives you.", "nope. blame the volume."];
+    var STREAK = { 2: "2 in a row. the remote respects you.", 3: "3 in a row. you've seen things.", 4: "4 in a row. rude.", 5: "5 in a row. unfair." };
+    function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+    function streakText(n) { return n > 5 ? n + " in a row. who hurt you." : STREAK[n] || ""; }
     // the two newer eras are written here so the shared templates file stays untouched.
     // s20 is today's short video habits. s30 is a guess at where ads go next.
     var NEW = {
@@ -150,9 +162,9 @@
       var b = window.randomDreamBrand();
       S.cur = p;
       $("g-line").textContent = NEW[p.v] ? newLine(p.v, p.t, b) : window.adFromTemplate(p.v, p.t, b).text;
-      $("g-count").textContent = (S.i + 1) + " of " + ROUNDS;
+      $("g-count").textContent = "ad break " + (S.i + 1) + " of " + ROUNDS;
       $("g-fill").style.width = (S.i / ROUNDS * 100) + "%";
-      $("g-streak").textContent = S.streak > 1 ? S.streak + " in a row" : "";
+      $("g-streak").textContent = streakText(S.streak);
       $("g-tell").textContent = "";
       $("g-next").hidden = true;
       S.locked = false;
@@ -172,15 +184,15 @@
         if (el.dataset.v === S.cur.v) el.classList.add("right");
         else if (el.dataset.v === v) el.classList.add("wrong");
       });
-      $("g-tell").textContent = (ok ? "yes. " : "nope, it was " + ERA[S.cur.v].name + ". ") + ERA[S.cur.v].tell;
-      $("g-streak").textContent = S.streak > 1 ? S.streak + " in a row" : "";
-      $("g-next").textContent = S.i === ROUNDS - 1 ? "see my result" : "next";
+      $("g-tell").textContent = (ok ? pick(RIGHT) + " " : pick(WRONG) + " it was " + ERA[S.cur.v].name + ". ") + ERA[S.cur.v].tell;
+      $("g-streak").textContent = streakText(S.streak);
+      $("g-next").textContent = S.i === ROUNDS - 1 ? "get my verdict" : "next ad";
       $("g-next").hidden = false;
       $("g-next").focus();
     }
 
     function rank(score) {
-      return score >= 9 ? "ad historian" : score >= 7 ? "sharp eyed viewer" : score >= 5 ? "casual channel flipper" : score >= 3 ? "mostly muted" : "born yesterday";
+      return score >= 10 ? "ad archaeologist. get a hobby." : score >= 9 ? "ad historian. you scare us." : score >= 7 ? "professional channel surfer" : score >= 5 ? "watched tv, mostly paid no attention" : score >= 3 ? "you skipped every ad, didn't you" : "an ad has never once reached you";
     }
 
     function finish() {
@@ -192,9 +204,11 @@
       S.kid = S.score <= 2 ? "" : ERA[bestEra].kid;
       $("g-score").textContent = S.score + "/" + ROUNDS;
       $("g-rank").textContent = rank(S.score);
-      $("g-kid").textContent = S.kid ? "you spot " + ERA[bestEra].name + " ads best. you are " + S.kid + "." : "no era is safe from you yet. play again?";
+      S.joke = S.kid ? KID_JOKE[bestEra] : "";
+      $("g-kid").textContent = S.kid ? "you spot " + ERA[bestEra].name + " ads best. so you are " + S.kid + ". " + S.joke : "every era fooled you. honestly, iconic. play again?";
       $("g-break").innerHTML = "";
       VOICES.forEach(function (v) {
+        if (!S.by[v][1]) return;
         var d = document.createElement("div");
         d.textContent = ERA[v].name + ": " + S.by[v][0] + " of " + S.by[v][1];
         $("g-break").appendChild(d);
@@ -210,7 +224,7 @@
     $("g-opts").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) answer(b.dataset.v); });
     $("g-share").addEventListener("click", function () {
       var link = location.origin + location.pathname + "?ref=share";
-      var msg = "i got " + S.score + "/" + ROUNDS + " on which ad era. " + (S.kid ? "apparently i am " + S.kid + ". " : "") + "can you beat me?";
+      var msg = "i got " + S.score + "/" + ROUNDS + " on which ad era. " + (S.kid ? "apparently i am " + S.kid + " (" + S.joke + ") " : "every era fooled me. ") + "beat that:";
       t("game_share_clicked", { score: S.score });
       window.shareTo("whatsapp", link, msg);
     });
