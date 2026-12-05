@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>pick my ad</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main>
+    <section id="screen-input">
+      <input id="in-brand" type="text" maxlength="24" placeholder="brand name">
+      <input id="in-product" type="text" maxlength="30" placeholder="what you sell">
+      <input id="in-buyer" type="text" maxlength="30" placeholder="who buys it">
+      <button id="btn-make" type="button">make my ads</button>
+      <button id="btn-random" type="button">no brand? make one up</button>
+    </section>
+
+    <section id="screen-pick" hidden>
+      <div id="options"></div>
+      <input id="own-text" type="text" maxlength="90" placeholder="write my own">
+      <button id="btn-own" type="button">use my own</button>
+    </section>
+
+    <section id="screen-result" hidden>
+      <canvas id="card" width="1080" height="1350"></canvas>
+      <button id="btn-wa" type="button">share on whatsapp</button>
+      <button id="btn-li" type="button">share on linkedin</button>
+      <button id="btn-save" type="button">save card</button>
+      <button id="btn-copy" type="button">copy link</button>
+      <input id="link-box" type="text" readonly>
+      <a id="waitlist" href="#" target="_blank" rel="noopener noreferrer">join the waitlist</a>
+    </section>
+
+    <section id="screen-friend" hidden>
+      <button id="btn-vote-back" type="button">send my vote</button>
+      <button id="btn-own-brand" type="button">make ads for my own brand</button>
+    </section>
+  </main>
+
+  <script src="analytics.js"></script>
+  <script src="blocked.js"></script>
+  <script src="templates.js"></script>
+  <script src="card.js"></script>
+  <script src="share.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
