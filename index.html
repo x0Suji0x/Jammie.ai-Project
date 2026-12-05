@@ -50,6 +50,12 @@
     .g-name input { font: inherit; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--s2); color: var(--fg); }
     .g-challenge { background: var(--s2); border: 1px solid var(--marmalade); border-radius: 16px; padding: 14px 16px; font-weight: 700; margin: 0; }
     .g-vs { font-weight: 700; margin: 0; padding: 14px 16px; border-radius: 16px; background: var(--s2); border: 1px solid var(--line); }
+    .g-board { padding: 14px 16px; border-radius: 16px; background: var(--s2); border: 1px solid var(--line); margin: 0 0 12px; }
+    .g-board h3 { margin: 0 0 6px; font-size: 1.3rem; }
+    .g-board ol { margin: 0; padding-left: 1.4em; }
+    .g-board li { overflow-wrap: anywhere; }
+    .g-board li.me { font-weight: 800; }
+    .g-board p { margin: 6px 0 0; color: var(--fg-2); }
     .g-bridge { display: grid; gap: 12px; padding: 20px 18px; border-radius: 20px; background: var(--s2); border: 1px solid var(--line); margin-top: 8px; }
     .g-bridge h2 { margin: 0; font-size: 2.2rem; }
     .g-bridge p { margin: 0; color: var(--fg-2); }
@@ -71,7 +77,7 @@
     <section class="screen" id="g-start">
       <h1 id="g-h1">which ad <br>era?</h1>
       <p class="g-challenge" id="g-chal" hidden></p>
-      <p id="g-intro">60 seconds. 5 lives. ads fly past from the 90s to the future and you name the decade before they get away. every right answer in a row makes the next one worth more. we will be judgemental.</p>
+      <p id="g-intro">60 seconds. 5 lives. ads fly past from the 90s to the future and you name the decade before they get away. the 2030s ones are our guess at the future: look for assistants, robots and smart glasses. every right answer in a row makes the next one worth more. we will be judgemental.</p>
       <label class="g-name" for="g-name">your name <span>(so friends see who beat them)</span>
         <input id="g-name" type="text" maxlength="16" autocomplete="off" placeholder="optional">
       </label>
@@ -98,6 +104,7 @@
         <p id="g-score"></p><p id="g-rank"></p><p id="g-kid"></p><div id="g-break"></div>
       </div>
       <p class="g-vs" id="g-vs" hidden></p>
+      <div class="g-board" id="g-board" hidden></div>
       <img class="g-card-img" id="card-image" alt="your result card" width="1080" height="1350">
       <div class="g-actions">
         <button class="button button-jam wide" id="g-share" type="button">challenge a friend on whatsapp</button>
@@ -111,7 +118,7 @@
       </div>
       <div class="g-bridge" id="g-bridge">
         <h2>want ads like these for your business?</h2>
-        <p>you just spent a minute learning how every era of advertising sounds. jammie writes marketing for real businesses. join the waitlist.</p>
+        <p id="b-line">you just spent a minute learning how every era of advertising sounds. jammie writes marketing for real businesses. join the waitlist.</p>
         <a class="button button-jam" id="b-wait" href="https://jammie.ai/?utm_source=viralhack&amp;utm_campaign=ad-or-nah" target="_blank" rel="noopener noreferrer">join jammie's waitlist</a>
       </div>
     </section>
@@ -200,13 +207,13 @@
       ],
       s30: [
         "your assistant ordered {brand} {product}. your fridge approved. your mother-in-law reviewed.",
-        "{brand} {product}: reordered. nobody asked you. nobody ever will.",
-        "{brand} {product}, now with a cheerful voice telling you to buy {brand} {product}.",
+        "{brand} {product}: reordered by your assistant. nobody asked you. nobody ever will.",
+        "{brand} {product}, now with an assistant voice telling you to buy {brand} {product}.",
         "we sell to your assistant now. you just get the receipt. {brand} {product}.",
         "sold to your robot vacuum first. it loved {brand} {product}.",
         "hey assistant, i don't need {brand} {product}. assistant: noted. ordering.",
         "{brand} {product}. your smart glasses saw you looking. we saw them seeing.",
-        "your future self says yes to {brand} {product}. your future bank disagrees."
+        "your assistant asked your future self. it says yes to {brand} {product}. your future bank disagrees."
       ]
     };
     function newLine(v, i, b) {
@@ -327,7 +334,7 @@
     function start(seed, chal) {
       clearTimeout(S.next); clearInterval(S.tick);
       var sd = seed || Math.floor(Math.random() * 4294967294) + 1;
-      S = { seed: sd, deck: makeDeck(sd), i: 0, points: 0, streak: 0, bestMult: 1, bestStreak: 0, right: 0, answered: 0, lives: LIVES, name: myName(), vs: chal || null,
+      S = { seed: sd, deck: makeDeck(sd), i: 0, points: 0, streak: 0, bestMult: 1, bestStreak: 0, right: 0, answered: 0, lives: LIVES, name: myName(), vs: chal || null, answers: [], t0: Date.now(),
             by: { bold: [0, 0], warm: [0, 0], clever: [0, 0], s20: [0, 0], s30: [0, 0] }, locked: false, over: false, end: Date.now() + TIME * 1000 };
       try { localStorage.setItem("g-name", S.name); } catch (e) {}
       t("game_started", { mode: "arcade", pack: PACK, challenge: chal ? "yes" : "no" });
@@ -357,7 +364,7 @@
       if (S.locked || S.over) return;
       S.locked = true;
       var ok = v === S.cur.v, pts = 0;
-      S.answered++; S.by[S.cur.v][1]++;
+      S.answered++; S.by[S.cur.v][1]++; S.answers.push(v);
       if (ok) {
         pts = 100 * mult();
         S.points += pts; S.right++; S.by[S.cur.v][0]++; S.streak++;
@@ -407,10 +414,31 @@
         d.textContent = ERA[v].name + ": " + S.by[v][0] + " of " + S.by[v][1];
         $("g-break").appendChild(d);
       });
+      waitlistLine();
       drawCard();
       t("game_finished", { mode: "arcade", pack: PACK, score: S.points, answered: S.answered, right: S.right, best_combo: S.bestMult, best_streak: S.bestStreak, lives_left: S.lives, kid: S.kid || "none", challenge: S.vs ? (S.points > S.vs.points ? "won" : S.points < S.vs.points ? "lost" : "tie") : "no" });
       show("g-end");
       window.scrollTo(0, 0);
+      postScore();
+    }
+
+    // ---- real leaderboard (needs the backend; hidden if it is not there) ----
+    function boardHtml(d, me) {
+      var box = $("g-board"); box.textContent = "";
+      var h = document.createElement("h3"); h.textContent = "this challenge"; box.appendChild(h);
+      var ol = document.createElement("ol");
+      d.top.forEach(function (r) { var li = document.createElement("li"); li.textContent = r.name + ": " + fmt(r.points); if (me && r.name === me.name && r.points === me.points) li.className = "me"; ol.appendChild(li); });
+      box.appendChild(ol);
+      if (me) { var p = document.createElement("p"); p.textContent = "you are #" + me.rank + " of " + d.total + " who played these exact ads."; box.appendChild(p); }
+      box.hidden = false;
+    }
+    function postScore() {
+      if (S.answers.length < 1 || !window.fetch) return;
+      var run = S;
+      fetch("/api/score", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ seed: run.seed, name: run.name, answers: run.answers, ms: Date.now() - run.t0 }) })
+        .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+        .then(function (d) { if (S !== run) return; boardHtml(d, { name: d.top.length ? run.name : run.name, points: d.points, rank: d.rank }); t("leaderboard_shown", { rank: d.rank, total: d.total }); })
+        .catch(function () {});
     }
 
     // ---- start screen: new game, or a friend's challenge ----
@@ -424,12 +452,19 @@
       $("g-chal").hidden = false;
       $("g-play").textContent = "take the challenge";
       t("challenge_opened", { their_score: CHAL.points });
+      if (window.fetch) fetch("/api/board?seed=" + CHAL.seed).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) { if (d.total > 0) $("g-chal").textContent += " " + d.total + (d.total === 1 ? " person has" : " people have") + " tried these exact ads."; }).catch(function () {});
     }
     $("g-play").addEventListener("click", function () { if (CHAL) start(CHAL.seed, CHAL); else start(); });
     $("g-again").addEventListener("click", function () { CHAL = null; $("g-chal").hidden = true; $("g-play").textContent = "start the clock"; start(); });
     $("g-opts").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) answer(b.dataset.v); });
 
     // ---- waitlist ----
+    function waitlistLine() {
+      var era = S.bestEra && S.right >= 2 ? PACKS.ads.era[S.bestEra].name : "";
+      $("b-line").textContent = era ?
+        "you spot " + era + " ads best. your customers grew up with some era's ads too, and they still remember how it sounded. jammie is the founder's office for marketing: it writes in the voice your customers already know."
+        : "every era fooled you, so imagine your customers. jammie is the founder's office for marketing: it writes in the voice your customers already know.";
+    }
     $("b-wait").addEventListener("click", function () { t("bridge_waitlist_clicked", { score: S.points }); });
 
     // ---- sharing ----
