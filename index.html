@@ -466,7 +466,7 @@
     // ---- waitlist ----
     function takeLine() {
       var v = S.right >= 2 && S.bestEra ? S.bestEra : "clever", b = window.DREAM_BRANDS[Math.floor(Math.random() * window.DREAM_BRANDS.length)];
-      $("t-who").textContent = "jammie, writing for " + b.brand + " (" + b.product + ") in your best era, " + PACKS.ads.era[v].name + ":";
+      $("t-who").textContent = "jammie, writing for " + b.brand + " (" + b.product + ") " + (S.right >= 2 ? "in your best era, " : "in an era you might actually spot, ") + PACKS.ads.era[v].name + ":";
       $("t-line").textContent = "\u201c" + newLine(v, Math.floor(Math.random() * NEW[v].length), b) + "\u201d";
     }
     $("t-more").addEventListener("click", function () { takeLine(); t("take_another", {}); });
