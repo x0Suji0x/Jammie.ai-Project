@@ -43,10 +43,10 @@ p { margin: 0; }
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  max-width: 45rem;
+  max-width: 35rem;
   min-height: 52px;
   margin-inline: auto;
-  padding: 4px 20px;
+  padding: 4px 16px;
 }
 
 .app-name {
@@ -55,7 +55,15 @@ p { margin: 0; }
 }
 
 .app-name span, .masthead-mark { color: var(--fg-2); }
-.masthead-mark { font-size: .875rem; }
+.masthead-mark {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: .875rem;
+  text-decoration: none;
+}
+
+.masthead-mark:hover { color: var(--fg); text-decoration: underline; text-underline-offset: 3px; }
 
 .app {
   width: min(100%, 35rem);
@@ -89,6 +97,60 @@ p { margin: 0; }
   max-height: 164px;
 }
 
+/* an example of what they'll get; it fills in with what they type */
+.sample-ad {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  margin: -4px 10px 0;
+  padding: 12px 14px 22px;
+  overflow: hidden;
+  border-radius: 14px;
+  color: var(--fg);
+  background: var(--paper);
+  box-shadow: 0 8px 18px -12px rgb(30 20 18 / .5);
+  transform: rotate(-1.2deg);
+}
+
+.sample-ad::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 9px;
+  background: var(--fg);
+}
+
+.sample-dot {
+  width: 10px;
+  height: 10px;
+  margin-top: 7px;
+  border-radius: 50%;
+  background: var(--berry-cream);
+  box-shadow: 0 0 0 1px rgb(30 20 18 / .12);
+}
+
+.sample-text {
+  margin: 0;
+  font: 900 1.375rem/1.02 var(--font-display);
+  letter-spacing: -.005em;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+/* a calm note above the intro, e.g. for a friend whose link got cut off */
+.notice {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  color: var(--fg);
+  background: var(--s2);
+  font-size: .9375rem;
+}
+
+.brief { display: grid; gap: 16px; }
+
 .brief-fields, .options, .actions {
   display: grid;
   gap: 8px;
@@ -96,6 +158,7 @@ p { margin: 0; }
 }
 
 label {
+  position: relative;
   display: grid;
   gap: 4px;
   min-width: 0;
@@ -110,16 +173,38 @@ input {
   min-width: 0;
   min-height: 44px;
   padding: 8px 14px;
-  border: 1px solid var(--line);
+  border: 1px solid color-mix(in srgb, var(--fg-3) 70%, var(--s2));
   border-radius: 12px;
   color: var(--fg);
-  background: var(--s1);
+  background: var(--s2);
   caret-color: var(--fg);
   font-weight: 400;
 }
 
 input::placeholder { color: var(--fg-3); opacity: 1; }
-input:hover, input:focus { border-color: var(--fg-3); }
+input:hover { border-color: var(--fg-3); }
+input:focus { border-color: var(--fg); box-shadow: inset 0 0 0 1px var(--fg); outline: none; }
+
+/* "add this" or "that's the max" on the label line, so nothing below moves */
+label[data-hint]::after {
+  content: attr(data-hint);
+  position: absolute;
+  top: 0;
+  right: 2px;
+  color: var(--fg-2);
+  font-size: .8125rem;
+  font-weight: 400;
+}
+
+input.just-filled { animation: just-filled .7s ease-out; }
+@keyframes just-filled {
+  from { background: color-mix(in srgb, var(--marmalade) 28%, var(--s2)); }
+  to { background: var(--s2); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  input.just-filled { animation: none; }
+}
 .status { color: var(--fg-2); overflow-wrap: anywhere; }
 .status:empty { display: none; }
 
@@ -504,8 +589,10 @@ input:hover, input:focus { border-color: var(--fg-3); }
 #friend-result.is-match { color: var(--fg); }
 
 /* input errors: the empty box gets a border, the message says which */
-input[aria-invalid="true"] { border-color: var(--fg); box-shadow: inset 0 0 0 1px var(--fg); }
+/* an empty box after a try: dashed, so it never looks like the focused box */
+input[aria-invalid="true"] { border: 1.5px dashed var(--fg); }
 #input-error:not(:empty), #own-error:not(:empty) { color: var(--fg); font-weight: 700; }
+#input-error { text-align: center; }
 #app-msg { color: var(--fg-2); text-align: center; font-size: .875rem; }
 /* app.js adds a second copy of the voice line in the share buttons; the heading already has it */
 .result:has(#result-voice-line:not(:empty)) #voice-line { display: none; }
@@ -537,4 +624,19 @@ input[aria-invalid="true"] { border-color: var(--fg); box-shadow: inset 0 0 0 1p
   .app { padding-top: 28px; }
   .intro { padding: 24px; }
   h1, h2 { font-size: 4.75rem; }
+}
+
+/* short phones and in-app browsers: keep make my ads above the fold */
+@media (max-height: 700px) {
+  .app:has(#screen-input:not([hidden])) { padding-top: 12px; }
+  #screen-input { gap: 10px; }
+  #screen-input h1 { font-size: 2.5rem; }
+  .intro { padding: 12px 14px; }
+  .intro-copy p { margin-top: 4px; font-size: .875rem; line-height: 1.3; }
+  .intro-mascot { max-height: 96px; }
+  .sample-ad { margin-top: -2px; padding: 9px 12px 17px; }
+  .sample-text { font-size: 1.0625rem; }
+  .brief { gap: 10px; }
+  .brief-fields { gap: 6px; }
+  .brief label { gap: 2px; }
 }
