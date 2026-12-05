@@ -8,9 +8,9 @@
     // old friend links (?v= for ad votes, ?duel= for tiffin) still open the brand maker
     if (/[?&](v|duel)=/.test(location.search)) location.replace("make.html" + location.search + location.hash);
   </script>
-  <meta name="description" content="10 ads. guess which era each one is from: 90s tv break, 2000s teleshop or 2010s internet ad. find out what kind of ad kid you are.">
+  <meta name="description" content="10 ads. guess which era each one is from, 90s to the future. find out what kind of ad kid you are.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="which ad era are you? 10 ads, 3 eras.">
+  <meta property="og:title" content="which ad era are you? 10 ads, 5 eras.">
   <meta property="og:description" content="guess the era of 10 ads and find out what kind of ad kid you are.">
   <meta property="og:url" content="https://ad-or-nah.vercel.app/">
   <meta property="og:image" content="https://ad-or-nah.vercel.app/og-game.png">
@@ -50,7 +50,7 @@
     <noscript><p>this game needs javascript. turn it on and reload.</p></noscript>
     <section class="screen" id="g-start">
       <h1>which ad <br>era?</h1>
-      <p>10 ads. 3 eras. guess where each one is from, then find out what kind of ad kid you are.</p>
+      <p>10 ads. 5 eras, from the 90s to the future. guess where each one is from, then find out what kind of ad kid you are.</p>
       <button class="button button-jam" id="g-play" type="button">play</button>
     </section>
 
@@ -62,6 +62,8 @@
         <button class="opt g-opt" type="button" data-v="bold"><span class="opt-voice">the 90s tv break</span></button>
         <button class="opt g-opt" type="button" data-v="warm"><span class="opt-voice">the 2000s teleshop</span></button>
         <button class="opt g-opt" type="button" data-v="clever"><span class="opt-voice">the 2010s internet ad</span></button>
+        <button class="opt g-opt" type="button" data-v="s20"><span class="opt-voice">the 2020s short video ad</span></button>
+        <button class="opt g-opt" type="button" data-v="s30"><span class="opt-voice">the 2030s assistant ad (the future)</span></button>
       </div>
       <p class="g-tell" id="g-tell" role="status" aria-live="polite"></p>
       <button class="button button-jam" id="g-next" type="button" hidden>next</button>
@@ -87,29 +89,58 @@
     var ERA = {
       bold:   { name: "the 90s tv break",       kid: "a 90s kid",   tell: "tv break ads talk to the whole family, in front of one telly." },
       warm:   { name: "the 2000s teleshop",     kid: "a 2000s kid", tell: "teleshop ads always demo the product. and then there's more." },
-      clever: { name: "the 2010s internet ad",  kid: "a 2010s kid", tell: "internet ads talk to your group chat and ask for a tag." }
+      clever: { name: "the 2010s internet ad",  kid: "a 2010s kid", tell: "internet ads talk to your group chat and ask for a tag." },
+      s20:    { name: "the 2020s short video ad", kid: "a 2020s kid", tell: "short video ads hook you in one second and hide the sell in a story." },
+      s30:    { name: "the 2030s assistant ad",  kid: "from the future", tell: "future ads talk to your assistant first, and you second. (our guess, not a fact.)" }
     };
-    var VOICES = ["bold", "warm", "clever"];
+    var VOICES = ["bold", "warm", "clever", "s20", "s30"];
+    // the two newer eras are written here so the shared templates file stays untouched.
+    // s20 is today's short video habits. s30 is a guess at where ads go next.
+    var NEW = {
+      s20: [
+        "wait for it. {brand} {product} changes everything in 3 seconds.",
+        "pov: you finally tried {brand} {product}. no, really.",
+        "not sponsored (it is). {brand} {product} is the real deal.",
+        "get ready with me and my {brand} {product}. part 4.",
+        "stop scrolling. {buyer}, this is {brand} {product}.",
+        "3 reasons {buyer} are switching to {brand} {product}. number 2 is wild.",
+        "use my code for {brand} {product}. the link is right there.",
+        "this {brand} {product} made the whole feed stop. now you know why."
+      ],
+      s30: [
+        "your assistant already picked {brand} {product}. you're welcome.",
+        "{brand} {product} reordered itself before you noticed.",
+        "hey assistant, add {brand} {product} to my week.",
+        "no ad needed: your assistant told {buyer} about {brand} {product}.",
+        "made for your assistant to love: {brand} {product}.",
+        "{brand} {product}, matched to your mood by 7 am.",
+        "your fridge says you're low. {brand} {product} is on its way.",
+        "{brand} {product}. approved by your assistant, then by you."
+      ]
+    };
+    function newLine(v, i, b) {
+      return NEW[v][i].replace(/\{brand\}/g, b.brand).replace(/\{product\}/g, b.product).replace(/\{buyer\}/g, b.buyer || "you");
+    }
     var $ = function (id) { return document.getElementById(id); };
     var S = {};
 
     function show(id) { ["g-start", "g-round", "g-end"].forEach(function (s) { $(s).hidden = s !== id; }); }
     function t(name, data) { if (window.track) window.track(name, data); }
 
-    // 24 ads in the pool (8 lines x 3 eras). each play uses 10 of them, no repeats,
-    // and the answer is spread so every era shows up at least 3 times.
+    // 40 ads in the pool (8 lines x 5 eras). each play uses 10 of them, no repeats,
+    // at most 3 from any one era so a play mixes the eras.
     function deal() {
       var pool = [];
       VOICES.forEach(function (v) { for (var i = 0; i < 8; i++) pool.push({ v: v, t: i }); });
       pool.sort(function () { return Math.random() - 0.5; });
-      var picked = [], count = { bold: 0, warm: 0, clever: 0 };
-      pool.forEach(function (p) { if (picked.length < ROUNDS && count[p.v] < 4) { picked.push(p); count[p.v]++; } });
+      var picked = [], count = { bold: 0, warm: 0, clever: 0, s20: 0, s30: 0 };
+      pool.forEach(function (p) { if (picked.length < ROUNDS && count[p.v] < 3) { picked.push(p); count[p.v]++; } });
       pool.forEach(function (p) { if (picked.length < ROUNDS && picked.indexOf(p) < 0) picked.push(p); });
       return picked.sort(function () { return Math.random() - 0.5; });
     }
 
     function start() {
-      S = { i: 0, score: 0, streak: 0, best: 0, deck: deal(), by: { bold: [0, 0], warm: [0, 0], clever: [0, 0] }, locked: false };
+      S = { i: 0, score: 0, streak: 0, best: 0, deck: deal(), by: { bold: [0, 0], warm: [0, 0], clever: [0, 0], s20: [0, 0], s30: [0, 0] }, locked: false };
       t("game_started");
       round();
     }
@@ -118,7 +149,7 @@
       var p = S.deck[S.i];
       var b = window.randomDreamBrand();
       S.cur = p;
-      $("g-line").textContent = window.adFromTemplate(p.v, p.t, b).text;
+      $("g-line").textContent = NEW[p.v] ? newLine(p.v, p.t, b) : window.adFromTemplate(p.v, p.t, b).text;
       $("g-count").textContent = (S.i + 1) + " of " + ROUNDS;
       $("g-fill").style.width = (S.i / ROUNDS * 100) + "%";
       $("g-streak").textContent = S.streak > 1 ? S.streak + " in a row" : "";
