@@ -170,6 +170,7 @@
     S.ads.forEach(function (a) { (S.seen[a.voice] = S.seen[a.voice] || []).push(a.t); });
     if (!window.makeDeck) { renderOptions($('options'), S.ads, ''); return; }
     window.makeDeck($('options'), S.ads, {
+      brand: S.input.brand,
       voiceName: voiceName,
       onPick: function (i) {
         if (!S.ads[i]) return;

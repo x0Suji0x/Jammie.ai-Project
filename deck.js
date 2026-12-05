@@ -29,8 +29,12 @@
     var cards = ads.map(function (ad, i) {
       var card = el("div", "opt deck-card");
       card.setAttribute("data-i", String(i));
-      card.appendChild(el("span", "opt-voice", voiceName(ad.voice)));
+      // looks like the share card: brand, voice pill, quote mark, the ad, a dark footer strip
+      if (opts.brand) card.appendChild(el("span", "deck-brand", opts.brand));
+      card.appendChild(el("span", "opt-voice", "brand voice: " + voiceName(ad.voice)));
+      card.appendChild(el("span", "deck-quote", "\u201C"));
       card.appendChild(el("span", "opt-text", ad.text));
+      card.appendChild(el("span", "deck-foot"));
       card.appendChild(el("span", "deck-stamp deck-stamp-run", "run it"));
       card.appendChild(el("span", "deck-stamp deck-stamp-nah", "nah"));
       stack.appendChild(card);

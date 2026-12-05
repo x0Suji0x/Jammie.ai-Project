@@ -242,20 +242,25 @@ input:hover, input:focus { border-color: var(--fg-3); }
 
 .deck {
   position: relative;
-  height: 232px;
+  height: clamp(232px, calc(100svh - 470px), 320px);
   margin-bottom: 14px;
 }
 
+/* each swipe card is a small version of the share card, always on paper */
 .deck-card {
   position: absolute;
   inset: 0;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: "voice" "text";
-  align-content: center;
-  gap: 14px;
-  padding: 24px 22px;
+  grid-template-rows: auto auto auto 1fr;
+  grid-template-areas: "brand" "voice" "quote" "text";
+  align-content: start;
+  justify-items: start;
+  gap: 8px;
+  padding: 18px 20px 34px;
+  overflow: hidden;
   border-color: var(--line);
-  background: var(--s1);
+  color: var(--fg);
+  background: var(--paper);
   cursor: grab;
   touch-action: pan-y;
   user-select: none;
@@ -265,13 +270,46 @@ input:hover, input:focus { border-color: var(--fg-3); }
   transform-origin: center bottom;
 }
 
+.deck-card:hover { background: var(--paper); }
 .deck-card::after { content: none; }
 .deck-card:not(.is-top) { pointer-events: none; }
-.deck-card:not(.is-top) > * { opacity: 0; }
+.deck-card:not(.is-top) > :not(.deck-foot) { opacity: 0; }
 .deck-card.is-top { box-shadow: 0 10px 24px -16px rgb(30 20 18 / .5); }
 .deck-card.is-dragging { cursor: grabbing; }
-.deck-card .opt-text { font-size: 2.25rem; line-height: .98; }
-.deck-card .opt-voice { font-size: .875rem; }
+
+.deck-brand { grid-area: brand; font-weight: 700; font-size: .9375rem; line-height: 1.1; }
+
+.deck-card .opt-voice {
+  padding: 5px 10px 5px 8px;
+  border-radius: 999px;
+  color: var(--paper);
+  background: var(--fg);
+  font-size: .6875rem;
+}
+
+.deck-card .opt-voice::before { width: 7px; height: 7px; }
+
+.deck-quote {
+  grid-area: quote;
+  height: 22px;
+  margin-top: 2px;
+  color: var(--marmalade);
+  font: 700 4rem/1 var(--font);
+}
+
+.deck-card .opt-text {
+  align-self: center;
+  font-size: clamp(2.125rem, 9vw, 2.5rem);
+  line-height: .98;
+}
+
+.deck-foot {
+  position: absolute;
+  inset: auto 0 0;
+  height: 18px;
+  background: var(--fg);
+}
+
 .deck-card:nth-child(1) { --dot: var(--marmalade); }
 .deck-card:nth-child(2) { --dot: var(--berry-cream); }
 .deck-card:nth-child(3) { --dot: var(--toast); }
@@ -325,8 +363,10 @@ input:hover, input:focus { border-color: var(--fg-3); }
 }
 
 @media (max-height: 640px) {
-  .deck { height: 196px; }
-  .deck-card .opt-text { font-size: 1.875rem; }
+  .deck { height: 210px; }
+  .deck-card { gap: 6px; padding-top: 14px; }
+  .deck-quote { display: none; }
+  .deck-card .opt-text { font-size: 1.75rem; }
 }
 
 .own-ad {
