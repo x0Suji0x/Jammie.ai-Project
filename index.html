@@ -133,5 +133,16 @@
   <script src="share.js"></script>
   <script src="deck.js"></script>
   <script src="app.js"></script>
+  <script>
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    window.va('beforeSend', function (event) {
+      var url = new URL(event.url);
+      var fromShare = url.searchParams.get('ref') === 'share';
+      url.search = fromShare ? 'ref=share' : '';
+      url.hash = '';
+      return Object.assign({}, event, { url: url.toString() });
+    });
+  </script>
+  <script defer src="/_vercel/insights/script.js"></script>
 </body>
 </html>
