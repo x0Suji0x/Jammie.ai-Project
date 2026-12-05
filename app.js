@@ -318,13 +318,17 @@
 
       whatsapp.disabled = true;
       try {
-        if (await window.shareCardImage($('card'))) return;
+        // card and message with the link together, where the browser can share files
+        if (await window.shareCardImage($('card'), msgText() + ' ' + S.link)) return;
       } catch (error) {
         if (error.name === 'AbortError') return;
       } finally {
         whatsapp.disabled = false;
       }
-      msg('tap save card, then attach the image in WhatsApp.', actions);
+      // can't share files here (desktop, some in-app browsers): send the link by whatsapp
+      // instead, and point to save card for the picture
+      if (window.shareTo) { try { window.shareTo('whatsapp', S.link, msgText()); } catch (e) {} }
+      msg('opening whatsapp with your link. tap save card to attach the picture.', actions);
     });
     $('btn-li').addEventListener('click', function () { share('linkedin'); });
     $('btn-copy').addEventListener('click', function () { share('copy'); });
