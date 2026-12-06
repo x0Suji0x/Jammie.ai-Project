@@ -80,9 +80,11 @@
     .g-board li.me { font-weight: 800; }
     .g-board p { margin: 6px 0 0; color: var(--fg-2); }
     .g-bridge { display: grid; gap: 10px; padding: 16px; border-radius: var(--r-card); background: var(--s2); border: 1px solid var(--line); margin-top: 0; }
+    .g-why { color: var(--fg-2); font-weight: 700; margin: 0; }
     .g-take { display: grid; gap: 6px; padding: 14px; border-radius: var(--r-card); background: var(--bg); border: 1px solid var(--line); }
     .g-take small { color: var(--fg-2); font-weight: 700; }
     .g-take p { font-size: 1.25rem; font-weight: 800; }
+    .g-take-top { margin: 0 0 12px; }
     .g-take-btns { display: flex; gap: 8px; }
     .g-take-btns .button { flex: 1; }
     .g-bridge h2 { margin: 0; font-size: 2rem; }
@@ -164,6 +166,7 @@
         <p id="g-intro" aria-live="polite">spot the era before the ad gets away. right answers make the next one worth more.</p>
       </div>
       <div class="g-start-actions">
+        <p class="g-why">a game from jammie, who drafts a fresh ad for your brand every morning.</p>
         <p class="g-challenge" id="g-chal" hidden></p>
         <ul class="g-era-list" aria-label="eras in the game"><li>90s tv</li><li>00s teleshop</li><li>10s internet</li><li>20s short video</li><li>future guess</li></ul>
         <label class="g-name" for="g-name">your name <span>(so friends see who beat them)</span>
@@ -202,7 +205,7 @@
       <div class="jm-badge">
         <img src="assets/jammie-mascot-avatar-400.png" width="36" height="36" alt="">
         <span><small>made with jammie</small><strong>founder's office for marketing</strong></span>
-        <a id="g-waitlist" href="https://jammie.ai/?utm_source=viralhack&amp;utm_campaign=ad-or-nah" target="_blank" rel="noopener noreferrer">join jammie's waitlist</a>
+        <a id="g-waitlist" href="https://jammie.ai/?utm_source=viralhack&amp;utm_campaign=ad-or-nah&amp;utm_content=badge" target="_blank" rel="noopener noreferrer">join jammie's waitlist</a>
       </div>
       <button class="button button-outline" id="g-again" type="button">play again</button>
       <details class="g-more" id="g-sharing">
