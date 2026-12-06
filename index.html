@@ -73,9 +73,11 @@
     .g-board li.me { font-weight: 800; }
     .g-board p { margin: 6px 0 0; color: var(--fg-2); }
     .g-bridge { display: grid; gap: 10px; padding: 16px; border-radius: var(--r-card); background: var(--s2); border: 1px solid var(--line); margin-top: 0; }
+    .g-why { color: var(--fg-2); font-weight: 700; margin: 0; }
     .g-take { display: grid; gap: 6px; padding: 14px; border-radius: var(--r-card); background: var(--bg); border: 1px solid var(--line); }
     .g-take small { color: var(--fg-2); font-weight: 700; }
     .g-take p { font-size: 1.25rem; font-weight: 800; }
+    .g-take-top { margin: 0 0 12px; }
     .g-take-btns { display: flex; gap: 8px; }
     .g-take-btns .button { flex: 1; }
     .g-bridge h2 { margin: 0; font-size: 2rem; }
@@ -111,6 +113,7 @@
         <h1 id="g-h1">which ad<br>era?</h1>
         <img src="assets/jammie-mascot-avatar-400.png" width="400" height="400" alt="jammie the mascot">
         <p id="g-intro">spot the era before the ad gets away. right answers make the next one worth more.</p>
+        <p class="g-why">a game from jammie, who drafts a fresh ad for your brand every morning.</p>
       </div>
       <div class="g-start-actions">
         <p class="g-challenge" id="g-chal" hidden></p>
@@ -143,6 +146,7 @@
         <p id="g-score"></p><p id="g-rank"></p><p id="g-kid"></p><div id="g-break"></div>
       </div>
       <img class="g-card-img" id="card-image" src="assets/jammie-mascot-avatar-400.png" alt="jammie mascot while your result card loads" width="1080" height="1200">
+      <div class="g-take g-take-top" id="g-take" aria-live="polite"><small id="t-who"></small><p id="t-line"></p><div class="g-take-btns" id="t-btns"><button class="button button-jam" id="t-yes" type="button">approve</button><button class="button button-outline" id="t-no" type="button">pass</button></div><small id="t-done" hidden></small></div>
       <div class="g-actions">
         <button class="button button-jam wide" id="g-share" type="button">challenge a friend on whatsapp</button>
         <button class="button button-outline" id="g-native" type="button">share card</button>
@@ -159,15 +163,14 @@
         <p class="g-vs" id="g-vs" hidden></p>
         <div class="g-bridge" id="g-bridge">
         <h2>want a new ad like this every morning?</h2>
-        <div class="g-take" id="g-take" aria-live="polite"><small id="t-who"></small><p id="t-line"></p><div class="g-take-btns" id="t-btns"><button class="button button-jam" id="t-yes" type="button">approve</button><button class="button button-outline" id="t-no" type="button">pass</button></div><small id="t-done" hidden></small></div>
         <p id="b-line">you just spent a minute learning how every era of advertising sounds. jammie writes marketing for real businesses. join the waitlist.</p>
-        <a class="button button-jam" id="b-wait" href="https://jammie.ai/?utm_source=viralhack&amp;utm_campaign=ad-or-nah" target="_blank" rel="noopener noreferrer">join jammie's waitlist</a>
+        <a class="button button-jam" id="b-wait" href="https://jammie.ai/?utm_source=viralhack&amp;utm_campaign=ad-or-nah&amp;utm_content=result_bridge" target="_blank" rel="noopener noreferrer">join jammie's waitlist</a>
         </div>
       </details>
       <div class="jm-badge">
         <img src="assets/jammie-mascot-avatar-400.png" width="36" height="36" alt="">
         <span><small>made with jammie</small><strong>founder's office for marketing</strong></span>
-        <a id="g-waitlist" href="https://jammie.ai/?utm_source=viralhack&amp;utm_campaign=ad-or-nah" target="_blank" rel="noopener noreferrer">join jammie's waitlist</a>
+        <a id="g-waitlist" href="https://jammie.ai/?utm_source=viralhack&amp;utm_campaign=ad-or-nah&amp;utm_content=badge" target="_blank" rel="noopener noreferrer">join jammie's waitlist</a>
       </div>
     </section>
   </main>
