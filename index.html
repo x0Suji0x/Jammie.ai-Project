@@ -358,6 +358,7 @@
     }
     var $ = function (id) { return document.getElementById(id); };
     var S = {};
+    var ROUNDS = 0; // games started in this visit
     var CHAL = null; // a friend's challenge, read from the link
 
     function show(id) { ["g-start", "g-round", "g-end"].forEach(function (s) { $(s).hidden = s !== id; }); }
@@ -513,7 +514,8 @@
       S = { seed: sd, deck: makeDeck(sd), i: 0, points: 0, streak: 0, bestMult: 1, bestStreak: 0, right: 0, answered: 0, lives: LIVES, name: myName(), vs: chal || null, answers: [], t0: Date.now(),
             by: { bold: [0, 0], warm: [0, 0], clever: [0, 0], s20: [0, 0], s30: [0, 0] }, locked: false, over: false, end: Date.now() + TIME * 1000 };
       try { localStorage.setItem("g-name", S.name); } catch (e) {}
-      t("game_started", { mode: "arcade", pack: PACK, challenge: chal ? "yes" : "no" });
+      ROUNDS++;
+      t("game_started", { mode: "arcade", pack: PACK, challenge: chal ? "yes" : "no", round_n: ROUNDS });
       S.tick = setInterval(clock, 100);
       round();
     }
@@ -645,11 +647,17 @@
     ];
     var nextClue = 0;
     $("g-hint").addEventListener("click", function () {
+      t("hint_clicked", { n: nextClue + 1 });
       $("g-intro").textContent = clues[nextClue];
       nextClue = (nextClue + 1) % clues.length;
     });
     $("g-play").addEventListener("click", function () { if (CHAL) start(CHAL.seed, CHAL); else start(); });
-    $("g-again").addEventListener("click", function () { CHAL = null; $("g-chal").hidden = true; $("g-play").textContent = "start the clock"; start(); });
+    $("g-again").addEventListener("click", function () { t("game_replayed", { round_n: ROUNDS + 1, last_score: S.points }); CHAL = null; $("g-chal").hidden = true; $("g-play").textContent = "start the clock"; start(); });
+    window.addEventListener("pagehide", function () {
+      if (S && S.deck && !S.over) t("game_abandoned", { answered: S.answered, score: S.points, seconds_left: Math.max(0, Math.round((S.end - Date.now()) / 1000)), round_n: ROUNDS });
+    });
+    $("g-sharing").addEventListener("toggle", function () { if ($("g-sharing").open) t("scorecard_opened", { score: S.points }); });
+    $("g-more").addEventListener("toggle", function () { if ($("g-more").open && S.over) t("jammie_drawer_opened", { score: S.points }); });
     $("g-opts").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) answer(b.dataset.v); });
 
     // ---- waitlist ----
