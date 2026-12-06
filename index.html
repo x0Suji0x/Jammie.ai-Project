@@ -40,8 +40,11 @@
     .g-ad { background: var(--paper); color: var(--fg); border-radius: var(--r-card); padding: 24px; min-height: 170px; display: grid; align-content: center; gap: 10px; }
     .g-ad small { color: var(--fg-2); font-weight: 700; }
     .g-ad p { font-family: var(--font-display); font-weight: 900; font-size: clamp(2rem, 8vw, 2.6rem); line-height: .98; margin: 0; text-wrap: pretty; }
+    .g-opt[data-v="bold"] { --era: #F2A93B; } .g-opt[data-v="warm"] { --era: #F0629B; } .g-opt[data-v="clever"] { --era: #45B0FF; } .g-opt[data-v="s20"] { --era: #3FD6A8; } .g-opt[data-v="s30"] { --era: #B49BFF; }
+    .g-opt { border-left: 8px solid var(--era, var(--line)); }
+    .g-opt .opt-voice { --dot: var(--era, var(--fg-2)); }
     .g-opt { text-align: left; min-height: 52px; padding-block: 12px; }
-    .g-opt .opt-voice { font-size: .95rem; color: var(--fg); line-height: 1.15; }
+    .g-opt .opt-voice { font-size: 1rem; font-weight: 700; color: var(--fg); line-height: 1.15; }
     .g-opt.right { border-color: var(--fg); background: var(--s2); }
     .g-opt.wrong { border-color: var(--fg-2); background: var(--bg); }
     .g-opt.right::after { border-color: var(--fg); background: var(--fg); }
@@ -325,6 +328,7 @@
       ctx.fillText(line, x, yy);
       return yy;
     }
+    var ERA_COL = { bold: "#F2A93B", warm: "#F0629B", clever: "#45B0FF", s20: "#3FD6A8", s30: "#B49BFF" };
     function paintCard() {
       var c = CARD.getContext("2d"), W = 1080, H = 1200, X = 80;
       var DISP = '"Sofia Sans Extra Condensed", "Arial Narrow", sans-serif', BODY = '"Hanken Grotesk", Arial, sans-serif';
@@ -342,8 +346,8 @@
       c.fillText("points  ·  " + S.right + " right of " + S.answered + "  ·  best combo x" + S.bestMult, X, 382);
       c.fillStyle = T.fg2; c.font = "900 64px " + DISP;
       var yy = wrap(c, rank(S.points), X, 455, W - 2 * X, 64);
-      c.fillStyle = T.fg; c.font = "900 88px " + DISP;
-      yy = wrap(c, S.kid ? "you are " + S.kid + "." : "every era fooled you.", X, yy + 94, W - 2 * X, 88);
+      c.fillStyle = S.kid ? ERA_COL[S.bestEra] : T.fg; c.font = "900 112px " + DISP;
+      yy = wrap(c, S.kid ? "you are " + S.kid + "." : "the ads won this one.", X, yy + 112, W - 2 * X, 104);
       c.fillStyle = T.fg2; c.font = "600 32px " + BODY;
       yy = wrap(c, S.kid ? S.joke : "honestly, iconic.", X, yy + 42, W - 2 * X, 40);
       if (S.vsText) { c.fillStyle = T.fg2; c.font = "800 30px " + BODY; yy = wrap(c, S.vsText, X, yy + 48, W - 2 * X, 38); }
@@ -354,7 +358,7 @@
         c.fillStyle = T.fg; c.font = "700 30px " + BODY;
         c.fillText(nm, X, y);
         c.fillStyle = T.line; c.fillRect(560, y - 23, 330, 22);
-        c.fillStyle = T.jam; c.fillRect(560, y - 23, 330 * got / asked, 22);
+        c.fillStyle = ERA_COL[v]; c.fillRect(560, y - 23, 330 * got / asked, 22);
         c.fillStyle = T.fg2; c.font = "700 28px " + BODY;
         c.fillText(got + "/" + asked, 914, y);
         y += 42;
@@ -488,7 +492,7 @@
       d.top.forEach(function (r) { var li = document.createElement("li"); li.textContent = r.name + ": " + fmt(r.points); if (me && r.name === me.name && r.points === me.points) li.className = "me"; ol.appendChild(li); });
       box.appendChild(ol);
       if (me) { var p = document.createElement("p"); p.textContent = "you are #" + me.rank + " of " + d.total + " who played these exact ads."; box.appendChild(p); }
-      box.hidden = false;
+      box.hidden = false; box.open = true;
     }
     function postScore() {
       if (S.answers.length < 1 || !window.fetch) return;
