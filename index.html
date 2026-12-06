@@ -76,7 +76,8 @@
     .g-take { display: grid; gap: 6px; padding: 14px; border-radius: var(--r-card); background: var(--bg); border: 1px solid var(--line); }
     .g-take small { color: var(--fg-2); font-weight: 700; }
     .g-take p { font-size: 1.25rem; font-weight: 800; }
-    .g-take button { justify-self: start; }
+    .g-take-btns { display: flex; gap: 8px; }
+    .g-take-btns .button { flex: 1; }
     .g-bridge h2 { margin: 0; font-size: 2rem; }
     .g-bridge p { margin: 0; color: var(--fg-2); }
     .g-bridge label { display: grid; gap: 6px; font-weight: 700; }
@@ -152,13 +153,13 @@
         <p class="g-tell wide" id="g-note" role="status" aria-live="polite" style="grid-column:1/-1;min-height:0;margin:0"></p>
         <button class="button button-outline" id="g-again" type="button">play again</button>
       </div>
-      <details class="g-more" id="g-more">
+      <details class="g-more" id="g-more" open>
         <summary>your challenge rank + a jammie ad idea</summary>
         <details class="g-board" id="g-board" hidden><summary>leaderboard</summary></details>
         <p class="g-vs" id="g-vs" hidden></p>
         <div class="g-bridge" id="g-bridge">
-        <h2>want ads like these for your business?</h2>
-        <div class="g-take" id="g-take" aria-live="polite"><small id="t-who"></small><p id="t-line"></p><button class="button button-outline" id="t-more" type="button">write another</button></div>
+        <h2>want a new ad like this every morning?</h2>
+        <div class="g-take" id="g-take" aria-live="polite"><small id="t-who"></small><p id="t-line"></p><div class="g-take-btns" id="t-btns"><button class="button button-jam" id="t-yes" type="button">approve</button><button class="button button-outline" id="t-no" type="button">pass</button></div><small id="t-done" hidden></small></div>
         <p id="b-line">you just spent a minute learning how every era of advertising sounds. jammie writes marketing for real businesses. join the waitlist.</p>
         <a class="button button-jam" id="b-wait" href="https://jammie.ai/?utm_source=viralhack&amp;utm_campaign=ad-or-nah" target="_blank" rel="noopener noreferrer">join jammie's waitlist</a>
         </div>
@@ -513,12 +514,30 @@
     $("g-opts").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) answer(b.dataset.v); });
 
     // ---- waitlist ----
+    // the real jammie loop: it drafts, you approve or pass, nothing ships without your yes
+    var TAKE = { n: 0 };
     function takeLine() {
+      TAKE.n = 0; $("t-btns").hidden = false; $("t-done").hidden = true;
+      takeNext();
+    }
+    function takeNext() {
       var v = S.right >= 2 && S.bestEra ? S.bestEra : "clever", b = window.DREAM_BRANDS[Math.floor(Math.random() * window.DREAM_BRANDS.length)];
-      $("t-who").textContent = "jammie, writing for " + b.brand + " (" + b.product + ") " + (S.right >= 2 ? "in your best era, " : "in an era you might actually spot, ") + PACKS.ads.era[v].name + ":";
+      $("t-who").textContent = "today's ideas, drafted by jammie for " + b.brand + " (" + b.product + "), in " + PACKS.ads.era[v].name + " style. a made-up brand, a sample:";
       $("t-line").textContent = "\u201c" + newLine(v, Math.floor(Math.random() * NEW[v].length), b) + "\u201d";
     }
-    $("t-more").addEventListener("click", function () { takeLine(); t("take_another", {}); });
+    function takeAnswer(yes) {
+      t(yes ? "take_approve" : "take_pass", { n: TAKE.n + 1 });
+      TAKE.n++;
+      if (TAKE.n >= 3) {
+        $("t-btns").hidden = true; $("t-line").textContent = "";
+        $("t-who").textContent = "that's the loop.";
+        $("t-done").textContent = "jammie does this every morning for your real brand, from your own site and store. it learns from every approve and pass. nothing ships without your yes.";
+        $("t-done").hidden = false; return;
+      }
+      takeNext();
+    }
+    $("t-yes").addEventListener("click", function () { takeAnswer(true); });
+    $("t-no").addEventListener("click", function () { takeAnswer(false); });
     function waitlistLine() {
       takeLine();
       var era = S.bestEra && S.right >= 2 ? PACKS.ads.era[S.bestEra].name : "";
