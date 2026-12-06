@@ -15,18 +15,18 @@
     // old friend links (?v= for ad votes, ?duel= for tiffin) still open the brand maker
     if (/[?&](v|duel)=/.test(location.search)) location.replace("make.html" + location.search + location.hash);
   </script>
-  <meta name="description" content="60 seconds. 5 lives. guess the era of each made-up ad, then challenge a friend to beat your score.">
+  <meta name="description" content="30 seconds. 5 lives. guess the era of each made-up ad, then challenge a friend to beat your score.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="which ad era are you? 60 second arcade.">
-  <meta property="og:description" content="60 seconds. 5 lives. guess the era of each made-up ad, then challenge a friend to beat your score.">
+  <meta property="og:title" content="which ad era are you? 30 second arcade.">
+  <meta property="og:description" content="30 seconds. 5 lives. guess the era of each made-up ad, then challenge a friend to beat your score.">
   <meta property="og:url" content="https://ad-or-nah.vercel.app/">
   <meta property="og:image" content="https://ad-or-nah.vercel.app/og-game.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="which ad era? a 60 second arcade game with jammie's mascot">
+  <meta property="og:image:alt" content="which ad era? a 30 second arcade game with jammie's mascot">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="which ad era? a 60 second arcade game by jammie">
-  <meta name="twitter:description" content="60 seconds. 5 lives. spot the era before the ad gets away.">
+  <meta name="twitter:title" content="which ad era? a 30 second arcade game by jammie">
+  <meta name="twitter:description" content="30 seconds. 5 lives. spot the era before the ad gets away.">
   <meta name="twitter:image" content="https://ad-or-nah.vercel.app/og-game.png">
   <link rel="icon" type="image/png" href="assets/jammie-mascot-avatar-400.png">
   <link rel="stylesheet" href="styles.css">
@@ -199,12 +199,12 @@
           <input id="g-name" type="text" maxlength="16" autocomplete="off" placeholder="optional">
         </label>
         <button class="button button-jam" id="g-play" type="button">start the clock</button>
-        <p class="g-start-note">60 seconds. 5 lives. one tiny clock.</p>
+        <p class="g-start-note">30 seconds. 5 lives. one tiny clock.</p>
       </div>
     </section>
 
     <section class="screen" id="g-round" hidden>
-      <div class="g-top"><span class="g-time" id="g-time">1:00</span><span class="g-lives" id="g-lives" role="img" aria-label="5 lives"></span><span class="g-pts" id="g-pts">0</span></div>
+      <div class="g-top"><span class="g-time" id="g-time">0:30</span><span class="g-lives" id="g-lives" role="img" aria-label="5 lives"></span><span class="g-pts" id="g-pts">0</span></div>
       <div class="g-bar" aria-hidden="true"><i id="g-fill"></i></div>
       <div class="g-top g-sub"><span class="g-streak" id="g-streak"></span><span id="g-mult"></span></div>
       <div class="g-ad"><small id="g-q">which decade did this ad crawl out of?</small><p id="g-line" tabindex="-1"></p></div>
@@ -268,7 +268,7 @@
   <script src="share.js"></script>
   <script>
   (function () {
-    var TIME = 60, LIVES = 5;
+    var TIME = 30, LIVES = 5;
     var VOICES = ["bold", "warm", "clever", "s20", "s30"];
     // the ads pack: five eras, 8 lines each.
     var PACKS = {
@@ -495,7 +495,7 @@
     }
     function shareLink() { return location.origin + location.pathname + "?c=" + enc({ s: S.seed, p: S.points, n: S.name }) + "&ref=share"; }
     function caption() {
-      return "i scored " + fmt(S.points) + " on which " + PACKS[PACK].word + " era in 60 seconds. " + (S.kid ? "apparently i am " + S.kid + " (" + S.joke + ") " : "every era fooled me. ") + "same " + PACKS[PACK].plural + " for you. beat me:";
+      return "i scored " + fmt(S.points) + " on which " + PACKS[PACK].word + " era in 30 seconds. " + (S.kid ? "apparently i am " + S.kid + " (" + S.joke + ") " : "every era fooled me. ") + "same " + PACKS[PACK].plural + " for you. beat me:";
     }
 
     // ---- the game ----
@@ -560,7 +560,7 @@
     }
 
     function rank(p) {
-      return p >= 8000 ? "ad archaeologist. get a hobby." : p >= 5000 ? "ad historian. you scare us." : p >= 2500 ? "professional channel surfer" : p >= 1000 ? "watched tv, mostly paid no attention" : p >= 400 ? "you skipped every ad, didn't you" : "an ad has never once reached you";
+      return p >= 4000 ? "ad archaeologist. get a hobby." : p >= 2500 ? "ad historian. you scare us." : p >= 1250 ? "professional channel surfer" : p >= 500 ? "watched tv, mostly paid no attention" : p >= 200 ? "you skipped every ad, didn't you" : "an ad has never once reached you";
     }
 
     function finish() {
@@ -632,7 +632,7 @@
     setPack();
     if (CHAL) {
       var who0 = CHAL.name || "a friend";
-      $("g-chal").textContent = who0 + " scored " + fmt(CHAL.points) + " in 60 seconds. same " + PACKS.ads.plural + ", same clock. beat it.";
+      $("g-chal").textContent = who0 + " scored " + fmt(CHAL.points) + " in 30 seconds. same " + PACKS.ads.plural + ", same clock. beat it.";
       $("g-chal").hidden = false;
       $("g-play").textContent = "take the challenge";
       t("challenge_opened", { their_score: CHAL.points });
