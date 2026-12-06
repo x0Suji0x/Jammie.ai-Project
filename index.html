@@ -2,6 +2,13 @@
 <html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
+  <script>
+    try {
+      if (localStorage.getItem("ad-or-nah-theme") === "dark") {
+        document.documentElement.dataset.theme = "dark";
+      }
+    } catch (error) { /* storage can be unavailable in private or local previews */ }
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>which ad era? a game by jammie</title>
   <script>
@@ -24,6 +31,19 @@
   <link rel="icon" type="image/png" href="assets/jammie-mascot-avatar-400.png">
   <link rel="stylesheet" href="styles.css">
   <style>
+    .masthead-inner, .app { max-width: 30rem; }
+    .masthead-inner .masthead-mark { margin-left: auto; }
+    .g-theme { flex: 0 0 44px; padding: 0; background: var(--s2); }
+    .g-theme svg { width: 20px; height: 20px; }
+    .g-theme .sun, .g-theme[aria-pressed="true"] .moon { display: none; }
+    .g-theme[aria-pressed="true"] .sun { display: block; }
+    @media (max-height: 700px) {
+      #g-round { gap: 8px; }
+      .g-ad { min-height: 0; padding: 16px; }
+      #g-opts { gap: 6px; }
+      .g-opt { min-height: 44px; padding-block: 8px; }
+    }
+    :root[data-theme="dark"] .g-result .g-big { color: var(--bg); }
     .g-start { gap: 14px; min-height: calc(100svh - 104px); align-content: center; }
     .g-start-actions { display: grid; align-content: center; gap: 12px; }
     .g-start-hero { display: grid; grid-template-columns: minmax(0, 1fr) clamp(76px, 25vw, 112px); grid-template-rows: auto 1fr; align-items: center; gap: 10px 12px; padding: 18px; border-radius: var(--r-card); background: var(--s2); }
@@ -110,7 +130,6 @@
     #g-end .jm-badge { margin-top: 2px; }
     #g-end .jm-badge a { flex: none; padding-inline: 12px; background: var(--jam); color: var(--on-jam); border-color: var(--jam); }
     @media (min-width: 560px) { .g-start-hero { grid-template-columns: minmax(0, 1fr) 148px; padding: 24px; gap: 12px 16px; } .g-start-hero > img { border-radius: 24px; } }
-    @media (min-width: 900px) { body:has(#g-start) .masthead-inner { max-width: 76rem; } .app:has(#g-start:not([hidden])) { width: min(100%, 76rem); padding-top: 48px; } .g-start { grid-template-columns: minmax(0, 1.05fr) minmax(280px, .8fr); grid-template-rows: 1fr; align-items: center; align-content: center; gap: 32px 48px; } .g-start-hero { grid-column: 1; grid-row: 1; align-self: center; grid-template-columns: minmax(0, 1fr) 148px; padding: 32px; } .g-start-hero h1 { font-size: clamp(4.75rem, 8vw, 7rem); } .g-start-hero p { font-size: 1.125rem; } .g-start-actions { grid-column: 2; grid-row: 1; gap: 16px; } .g-era-list { justify-content: flex-start; } .g-start-note { text-align: left; } }
     @media (max-width: 350px) { .g-start-hero { grid-template-columns: minmax(0, 1fr) 76px; gap: 8px; padding: 14px; } .g-start-hero h1 { font-size: 2.55rem; } .g-start-hero p { font-size: .9rem; } #g-end .jm-badge { flex-wrap: wrap; border-radius: var(--r-card); padding: 8px; } #g-end .jm-badge span { flex-basis: calc(100% - 48px); } #g-end .jm-badge a { margin-left: 44px; } }
     @media (max-height: 700px) { .g-start { min-height: 0; align-content: start; } }
     .g-break { display: grid; gap: 6px; color: var(--fg-2); }
@@ -158,6 +177,10 @@
     <div class="masthead-inner">
       <a class="app-name" href="./" style="text-decoration:none;color:inherit">ad or nah<span>?</span></a>
       <a class="masthead-mark" href="https://jammie.ai/?utm_source=viralhack&amp;utm_campaign=ad-or-nah" target="_blank" rel="noopener noreferrer">a toy by jammie</a>
+      <button class="button button-outline g-theme" id="g-theme" type="button" aria-label="dark mode" aria-pressed="false">
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 14.3A9 9 0 0 1 9.7 3.2a9 9 0 1 0 11.1 11.1Z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+      </button>
     </div>
   </header>
   <main class="app">
@@ -224,7 +247,7 @@
         <p class="g-tell wide" id="g-note" role="status" aria-live="polite" style="grid-column:1/-1;min-height:0;margin:0"></p>
       </div>
       </details>
-      <details class="g-more" id="g-more" open>
+      <details class="g-more" id="g-more">
         <summary>your challenge rank + a jammie ad idea</summary>
         <p id="g-kid"></p>
         <details class="g-board" id="g-board" hidden><summary>leaderboard</summary></details>
@@ -388,11 +411,10 @@
       ctx.fillText(line, x, yy);
       return yy;
     }
-    var ERA_COL = { bold: "#D98A12", warm: "#D6407F", clever: "#1E8BE0", s20: "#14A67A", s30: "#7C5CE0" };
     function paintCard(includeMascot) {
       var c = CARD.getContext("2d"), W = 1080, H = 1200, X = 80;
       var DISP = '"Sofia Sans Extra Condensed", "Arial Narrow", sans-serif', BODY = '"Hanken Grotesk", Arial, sans-serif';
-      var css = getComputedStyle(document.documentElement);
+      var css = getComputedStyle(document.querySelector(".g-ad"));
       var T = { s2: css.getPropertyValue("--s2").trim(), line: css.getPropertyValue("--line").trim(), fg: css.getPropertyValue("--fg").trim(), fg2: css.getPropertyValue("--fg-2").trim(), paper: css.getPropertyValue("--paper").trim(), toast: css.getPropertyValue("--toast").trim(), berry: css.getPropertyValue("--berry-cream").trim() };
       c.fillStyle = T.s2; c.fillRect(0, 0, W, H);
       c.fillStyle = T.fg;
@@ -424,16 +446,16 @@
       c.fillStyle = T.line; c.fillRect(X, 540, W - 2 * X, 3);
       c.fillStyle = T.fg2; c.font = "900 64px " + DISP;
       var yy = wrap(c, rank(S.points), X, 612, W - 2 * X, 58);
-      c.fillStyle = S.kid ? ERA_COL[S.bestEra] : T.fg; c.font = "900 84px " + DISP;
-      yy = wrap(c, S.kid ? "you are " + S.kid + "." : "the ads won this one.", X, yy + 84, W - 2 * X, 80);
-      var y = Math.max(yy + 56, 840);
+      c.fillStyle = T.fg; c.font = "700 36px " + BODY;
+      yy = wrap(c, S.kid ? "you are " + S.kid + "." : "every era fooled you.", X, yy + 52, W - 2 * X, 40);
+      var y = Math.max(yy + 45, 778);
       VOICES.forEach(function (v) {
         if (!S.by[v][1]) return;
         var got = S.by[v][0], asked = S.by[v][1], nm = ERA[v].name.replace(/^the /, "");
         c.fillStyle = T.fg; c.font = "700 30px " + BODY;
         c.fillText(nm, X, y);
         c.fillStyle = T.line; c.fillRect(560, y - 23, 330, 22);
-        c.fillStyle = ERA_COL[v]; c.fillRect(560, y - 23, 330 * got / asked, 22);
+        c.fillStyle = T.toast; c.fillRect(560, y - 23, 330 * got / asked, 22);
         c.fillStyle = T.fg2; c.font = "700 28px " + BODY;
         c.fillText(got + "/" + asked, 914, y);
         y += 42;
@@ -443,7 +465,7 @@
       c.fillStyle = T.fg; c.font = "900 48px " + DISP;
       c.fillText("want better ads for your brand?", X, H - 112);
       c.fillStyle = T.fg; c.font = "600 27px " + BODY;
-      var referralLabel = "jammie.ai  ·  join the waitlist";
+      var referralLabel = $("g-waitlist").href.replace(/^https:\/\//, "");
       c.fillText(referralLabel, X, H - 67, W - 2 * X);
     }
     var scorecardFile = null;
@@ -577,7 +599,7 @@
       drawCard();
       t("game_finished", { mode: "arcade", pack: PACK, score: S.points, answered: S.answered, right: S.right, best_combo: S.bestMult, best_streak: S.bestStreak, lives_left: S.lives, kid: S.kid || "none", challenge: S.vs ? (S.points > S.vs.points ? "won" : S.points < S.vs.points ? "lost" : "tie") : "no" });
       $("g-sharing").open = false;
-      $("g-more").open = true;
+      $("g-more").open = false;
       show("g-end");
       $("g-end").focus();
       window.scrollTo(0, 0);
@@ -727,6 +749,16 @@
     $("g-save").addEventListener("click", function () {
       t("game_card_saved", { score: S.points });
       saveScorecard();
+    });
+    var themeButton = $("g-theme");
+    var themeRoot = document.documentElement;
+    themeButton.setAttribute("aria-pressed", themeRoot.dataset.theme === "dark");
+    themeButton.addEventListener("click", function () {
+      var dark = themeRoot.dataset.theme !== "dark";
+      themeRoot.dataset.theme = dark ? "dark" : "light";
+      themeButton.setAttribute("aria-pressed", dark);
+      try { localStorage.setItem("ad-or-nah-theme", themeRoot.dataset.theme); }
+      catch (error) { /* the toggle still works without storage */ }
     });
     $("g-waitlist").addEventListener("click", function () { t("waitlist_clicked"); });
   })();
