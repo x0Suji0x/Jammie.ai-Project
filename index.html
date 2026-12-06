@@ -67,8 +67,11 @@
     .g-ad { background: var(--paper); color: var(--fg); border-radius: var(--r-card); padding: 24px; min-height: 170px; display: grid; align-content: center; gap: 10px; }
     .g-ad small { color: var(--fg-2); font-weight: 700; }
     .g-ad p { font-family: var(--font-display); font-weight: 900; font-size: clamp(2rem, 8vw, 2.6rem); line-height: .98; margin: 0; text-wrap: pretty; }
+    .g-opt[data-v="bold"] { --era: #D98A12; } .g-opt[data-v="warm"] { --era: #D6407F; } .g-opt[data-v="clever"] { --era: #1E8BE0; } .g-opt[data-v="s20"] { --era: #14A67A; } .g-opt[data-v="s30"] { --era: #7C5CE0; }
+    .g-opt { border-left: 8px solid var(--era, var(--line)); }
+    .g-opt .opt-voice { --dot: var(--era, var(--fg-2)); }
     .g-opt { text-align: left; min-height: 52px; padding-block: 12px; }
-    .g-opt .opt-voice { font-size: .95rem; color: var(--fg); line-height: 1.15; }
+    .g-opt .opt-voice { font-size: 1rem; font-weight: 700; color: var(--fg); line-height: 1.15; }
     .g-opt.right { border-color: var(--fg); background: var(--s2); }
     .g-opt.wrong { border-color: var(--fg-2); background: var(--bg); }
     .g-opt.right::after { border-color: var(--fg); background: var(--fg); }
@@ -584,7 +587,7 @@
       $("g-wrong-count").textContent = S.answered - S.right;
       $("g-combo-count").textContent = "×" + S.bestMult;
       $("g-rank").textContent = rank(S.points);
-      $("g-kid").textContent = S.kid ? "you spot " + ERA[bestEra].name + " ads best. so you are " + S.kid + ". " + S.joke : "every era fooled you. honestly, iconic. play again?";
+      $("g-kid").textContent = S.kid ? "you spot " + ERA[bestEra].name + " best. so you are " + S.kid + ". " + S.joke : "every era fooled you. honestly, iconic. play again?";
       $("g-break").innerHTML = "";
       VOICES.forEach(function (v) {
         if (!S.by[v][1]) return;
@@ -611,7 +614,7 @@
       d.top.forEach(function (r) { var li = document.createElement("li"); li.textContent = r.name + ": " + fmt(r.points); if (me && r.name === me.name && r.points === me.points) li.className = "me"; ol.appendChild(li); });
       box.appendChild(ol);
       if (me) { var p = document.createElement("p"); p.textContent = "you are #" + me.rank + " of " + d.total + " who played these exact ads."; box.appendChild(p); }
-      box.hidden = false;
+      box.hidden = false; box.open = true;
     }
     function postScore() {
       if (S.answers.length < 1 || !window.fetch) return;
@@ -678,7 +681,7 @@
       takeLine();
       var era = S.bestEra && S.right >= 2 ? PACKS.ads.era[S.bestEra].name : "";
       $("b-line").textContent = era ?
-        "you spot " + era + " ads best. your customers grew up with some era's ads too, and they still remember how it sounded. jammie is the founder's office for marketing: it writes in the voice your customers already know."
+        "you spot " + era + " best. your customers grew up with some era's ads too, and they still remember how it sounded. jammie is the founder's office for marketing: it writes in the voice your customers already know."
         : "every era fooled you, so imagine your customers. jammie is the founder's office for marketing: it writes in the voice your customers already know.";
     }
 
