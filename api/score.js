@@ -11,8 +11,8 @@ module.exports = async function handler(req, res) {
     const answers = Array.isArray(body.answers) ? body.answers : null;
     if (!(seed > 0 && seed < 4294967296) || !answers || answers.length < 1 || answers.length > 100 ||
         !answers.every(function (a) { return VOICES.indexOf(a) >= 0; })) return send(res, 400, { error: "bad run" });
-    // 60 second game; nobody answers faster than 0.3 seconds each
-    if (!(ms >= answers.length * 300 && ms <= 75000)) return send(res, 400, { error: "bad timing" });
+    // 30 second game (plus the last answer's feedback delay); nobody answers faster than 0.3 seconds each
+    if (!(ms >= answers.length * 300 && ms <= 45000)) return send(res, 400, { error: "bad timing" });
 
     const a = assets();
     const run = replay(seed, answers, a.brands);
